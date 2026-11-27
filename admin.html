@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1330">
+  <meta name="robots" content="noindex">
+  <title>Espace organisatrice</title>
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .page { max-width: 760px; }
+    .onglets { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0 16px; padding-bottom: 4px; }
+    .onglets button { flex: 0 0 auto; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--carte-bord); background: transparent; font-weight: 700; }
+    .onglets button.actif { background: var(--or); color: var(--nuit-1); }
+    label { display: block; font-size: 14px; color: var(--texte-doux); margin: 12px 0 4px; font-weight: 700; }
+    textarea.champ { min-height: 84px; resize: vertical; font-size: 16px; }
+    .champ { font-size: 16px; padding: 11px 12px; }
+    select.champ { appearance: auto; }
+    .liste-cases { display: grid; gap: 8px; }
+    .ligne-case { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--carte); border: 1px solid rgba(255,255,255,0.1); text-align: left; width: 100%; }
+    .ligne-case .n { font-family: var(--police-titre); color: var(--or); font-size: 20px; text-align: center; }
+    .ligne-case .t { font-weight: 800; }
+    .ligne-case .s { font-size: 14px; color: var(--texte-doux); }
+    .badge { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(255, 143, 143, 0.18); color: var(--erreur); white-space: nowrap; }
+    .badge.ok { background: rgba(159, 224, 181, 0.15); color: var(--succes); }
+    .grand-mot { font-family: ui-monospace, Menlo, monospace; font-size: 30px; letter-spacing: 0.15em; color: var(--or-clair); }
+    .vignettes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .vignette { position: relative; width: 92px; }
+    .vignette img { width: 92px; height: 92px; object-fit: cover; border-radius: 8px; }
+    .vignette button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0,0,0,0.7); }
+    .vignette input { width: 92px; margin-top: 4px; text-align: center; padding: 6px; }
+    table.suivi { border-collapse: collapse; width: 100%; font-size: 14px; }
+    table.suivi th, table.suivi td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 8px 6px; text-align: center; }
+    table.suivi th:first-child, table.suivi td:first-child { text-align: left; }
+    table.suivi td button { background: none; border: none; font-size: 15px; padding: 4px; }
+    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .quiz-ed { border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px; margin-top: 8px; }
+    .lien { word-break: break-all; font-size: 14px; color: var(--or-clair); }
+  </style>
+</head>
+<body>
+  <canvas id="neige" aria-hidden="true"></canvas>
+  <main class="page">
+    <h1 class="titre">Espace organisatrice</h1>
+    <p class="sous-titre" id="sous-titre">Préparer, cacher, suivre.</p>
+    <div id="contenu"><p class="chargement">Chargement…</p></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/effets.js"></script>
+  <script src="js/jeux.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1330">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Avent">
+  <meta name="robots" content="noindex">
+  <title>Les Mystères de l'Avent</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="neige" aria-hidden="true"></canvas>
+  <main class="page">
+    <div class="entete">
+      <button class="bouton-icone" id="btn-son" type="button" aria-label="Couper le son">🔔</button>
+      <span class="puce" id="puce-etoiles" aria-live="polite">★ 0</span>
+      <button class="puce" id="btn-joueuse" type="button" aria-label="Changer de joueuse">…</button>
+    </div>
+    <h1 class="titre" id="titre">Les Mystères de l'Avent</h1>
+    <p class="sous-titre" id="sous-titre">Une case par jour, un mystère à résoudre.</p>
+    <div id="bandeau" class="bandeau masque"></div>
+    <div id="contenu"><p class="chargement">Chargement de la magie…</p></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/effets.js"></script>
+  <script src="js/jeux.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
