@@ -359,7 +359,24 @@ end $$;
 
 -- ---------------------------------------------------------------- droits
 
-revoke all on all functions in schema public from public, anon, authenticated;
+-- On ne touche qu'aux fonctions du calendrier (le projet peut contenir d'autres choses).
+revoke all on function public._norm(text) from public, anon, authenticated;
+revoke all on function public._ouverture(public.occasion, int) from public, anon, authenticated;
+revoke all on function public._etoiles(public.progression) from public, anon, authenticated;
+revoke all on function public._occ(text) from public, anon, authenticated;
+revoke all on function public._occ_admin(text, text) from public, anon, authenticated;
+revoke all on function public._case_ouverte(public.occasion, uuid, int) from public, anon, authenticated;
+revoke all on function public._etat_case(public.case_jour, public.progression, public.occasion) from public, anon, authenticated;
+revoke all on function public.cal_etat(text, uuid) from public;
+revoke all on function public.cal_ouvrir(text, uuid, int) from public;
+revoke all on function public.cal_repondre(text, uuid, int, text) from public;
+revoke all on function public.cal_indice(text, uuid, int) from public;
+revoke all on function public.cal_trouve(text, uuid, int, text) from public;
+revoke all on function public.adm_tout(text, text) from public;
+revoke all on function public.adm_maj_case(text, text, int, jsonb) from public;
+revoke all on function public.adm_maj_occasion(text, text, jsonb) from public;
+revoke all on function public.adm_progression(text, text, uuid, int, text) from public;
+revoke all on function public.adm_maj_joueur(text, text, uuid, text) from public;
 grant execute on function public.cal_etat(text, uuid)                    to anon, authenticated;
 grant execute on function public.cal_ouvrir(text, uuid, int)             to anon, authenticated;
 grant execute on function public.cal_repondre(text, uuid, int, text)     to anon, authenticated;
