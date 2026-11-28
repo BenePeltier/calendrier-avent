@@ -30,7 +30,7 @@
   function quand(iso) {
     const d = new Date(iso);
     const h = fmtHeure.format(d).replace(":00", " h").replace(":", " h ");
-    return `${fmtDate.format(d)} à ${h}`;
+    return `${fmtDate.format(d).replace(/ 1 /, " 1er ")} à ${h}`;
   }
   const pts = (n) => `${fmtNombre.format(n)} point${Math.abs(n) > 1 ? "s" : ""}`;
 

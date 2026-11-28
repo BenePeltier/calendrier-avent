@@ -218,7 +218,7 @@
       const cle = `crypto-${etat.numero}`;
       const table = memoire[cle] || (memoire[cle] = { ...(lireLocal(cle) || {}), ...(c.donnees || {}) });
       const champs = [];
-      const PONCTUATION = /^[’',.;:!?-]$/;
+      const PONCTUATION = /^[’',.;:!?…-]$/;
       const mots = (c.mots || []).map((mot) => el("div", { class: "crypto-mot" }, mot.map((sym) => {
         if (PONCTUATION.test(sym)) return el("div", { class: "crypto-case ponctuation" }, el("span", { class: "sym", text: " " }), el("span", { class: "ponct", text: sym }));
         const fixe = c.donnees && c.donnees[sym];
