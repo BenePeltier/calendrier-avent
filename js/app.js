@@ -61,6 +61,10 @@
         contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien de test ne marche plus. Rouvre-le depuis l’espace parent." }));
         return;
       }
+      if ((!joueur || !etat.moi) && !testId && etat.joueurs.length === 1) {
+        // Une seule personne joue : pas besoin de lui demander qui elle est.
+        joueur = etat.joueurs[0].id; ecrireJoueuse(joueur); await charger();
+      }
       if (!joueur || !etat.moi) { joueur = null; ecranChoix(); return; }
       dessinerCalendrier();
       surveiller();
