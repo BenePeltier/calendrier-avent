@@ -366,9 +366,10 @@
         const physique = (e) => {
           if (!document.body.contains(grille)) { document.removeEventListener("keydown", physique); return; }
           if (e.target && e.target.tagName === "INPUT") return;
-          if (e.key === "Enter") touche("ENTREE");
-          else if (e.key === "Backspace") touche("EFFACER");
-          else if (/^[a-zA-Z]$/.test(e.key)) touche(e.key.toUpperCase());
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.key === "Enter") { e.preventDefault(); touche("ENTREE"); }
+          else if (e.key === "Backspace") { e.preventDefault(); touche("EFFACER"); }
+          else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); touche(e.key.toUpperCase()); }
         };
         document.addEventListener("keydown", physique);
       }

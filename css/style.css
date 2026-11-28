@@ -883,3 +883,4 @@ a.btn { text-decoration: none; }
 .mm-palette { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
 .mm-palette .mm-pion { width: 42px; height: 42px; }
 .legende-mot .leg { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.fenetre:focus { outline: none; }

@@ -155,6 +155,7 @@
   });
 
   async function toucherCase(c, bouton) {
+    if (document.querySelector(".voile")) return; // une case est déjà ouverte
     if (!c.disponible) {
       bouton.classList.remove("secoue"); void bouton.offsetWidth; bouton.classList.add("secoue");
       E.vibre(30);
@@ -184,15 +185,19 @@
 
   function fenetreModale(titreAria) {
     const voile = el("div", { class: "voile", role: "dialog", "aria-modal": "true", "aria-label": titreAria });
-    const fenetre = el("div", { class: "fenetre" });
+    const fenetre = el("div", { class: "fenetre", tabindex: "-1" });
     voile.appendChild(fenetre);
     document.body.appendChild(voile);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    contenu.inert = true;
+    setTimeout(() => fenetre.focus({ preventScroll: true }), 50);
     document.body.style.overflow = "hidden";
     requestAnimationFrame(() => voile.classList.add("visible"));
     let surFermeture = null;
     const fermer = () => {
       voile.classList.remove("visible");
       document.body.style.overflow = "";
+      if (!document.querySelectorAll(".voile.visible").length) contenu.inert = false;
       setTimeout(() => voile.remove(), 350);
       document.removeEventListener("keydown", echap);
       if (surFermeture) surFermeture();

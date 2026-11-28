@@ -176,9 +176,11 @@
 
   function fenetre(titre) {
     const voile = el("div", { class: "voile", role: "dialog", "aria-modal": "true", "aria-label": titre });
-    const f = el("div", { class: "fenetre" });
+    const f = el("div", { class: "fenetre", tabindex: "-1" });
     voile.appendChild(f);
     document.body.appendChild(voile);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setTimeout(() => f.focus({ preventScroll: true }), 50);
     document.body.style.overflow = "hidden";
     requestAnimationFrame(() => voile.classList.add("visible"));
     const fermer = () => { voile.classList.remove("visible"); document.body.style.overflow = ""; setTimeout(() => voile.remove(), 350); };
