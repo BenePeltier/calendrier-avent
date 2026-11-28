@@ -808,3 +808,9 @@ button.puce { cursor: pointer; }
 .legende-paliers .palier { font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: var(--texte-doux); }
 .legende-paliers .palier.atteint { background: rgba(159, 224, 181, 0.18); color: var(--succes); }
 .case .etincelle { font-size: 20px; }
+
+a.btn { text-decoration: none; }
+.definition-mot { text-align: center; font-size: 1.05rem; margin: 6px 0 10px; }
+.definition-mot strong { color: var(--or-clair); }
+.mot-grille.long, .mot-grille.long .mot-ligne { gap: 3px; }
+.mot-grille.long .mot-case { font-size: clamp(13px, 4vw, 20px); border-radius: 6px; border-width: 1.5px; }

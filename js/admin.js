@@ -47,6 +47,16 @@
 
   async function charger() {
     donnees = await rpc("adm_tout", { p_slug: slug, p_pin: pin });
+    // Les joueuses d'essai (mode test) ne sont ni dans le suivi ni dans les réglages.
+    donnees.testeurs = {};
+    for (const j of donnees.joueurs.filter((x) => x.test)) donnees.testeurs[j.niveau] = j;
+    donnees.joueurs = donnees.joueurs.filter((x) => !x.test);
+    if (!donnees.testeurs.junior || !donnees.testeurs.expert) {
+      try {
+        const ids = await rpc("adm_test", { p_slug: slug, p_pin: pin });
+        for (const [n, id] of Object.entries(ids || {})) donnees.testeurs[n] = { id, niveau: n };
+      } catch (e) { /* base pas encore à jour : pas de mode test */ }
+    }
     document.getElementById("sous-titre").textContent = donnees.occasion.titre;
   }
 
@@ -85,6 +95,32 @@
     await charger(); dessiner(); E.toast(`Case ${c.numero} validée pour ${j.prenom}.`);
   }
 
+  // ------------------------------------------------------------ mode test
+
+  function blocTest() {
+    const t = donnees.testeurs || {};
+    if (!t.junior || !t.expert) return null;
+    const lien = (n) => `index.html?c=${encodeURIComponent(slug)}&t=${encodeURIComponent(t[n].id)}`;
+    const raz = el("button", { class: "btn secondaire", type: "button", text: "Tout remettre à zéro" });
+    raz.addEventListener("click", async () => {
+      if (!confirm("Effacer tous tes essais en Junior et en Expert ?")) return;
+      raz.disabled = true;
+      try {
+        for (const n of ["junior", "expert"]) await rpc("cal_rejouer", { p_slug: slug, p_joueur: t[n].id, p_numero: null });
+        E.toast("Tes essais sont effacés.");
+      } catch (e) { E.toast(e.message); }
+      raz.disabled = false;
+    });
+    return el("div", { class: "bloc" },
+      el("p", { class: "etiquette-bloc", text: "🧪 Tester les jeux comme les filles" }),
+      el("p", { class: "consigne", text: "Un calendrier d’essai où toutes les cases sont déjà ouvertes, avec les vrais jeux et les vrais points. Les filles ne le voient pas et tes essais ne comptent pas." }),
+      el("div", { class: "actions" },
+        el("a", { class: "btn", href: lien("junior"), target: "_blank", rel: "noopener", text: "Tester en Junior" }),
+        el("a", { class: "btn", href: lien("expert"), target: "_blank", rel: "noopener", text: "Tester en Expert" })),
+      el("p", { class: "consigne", style: "margin-top:10px", text: "Dans chaque jeu, un bouton en bas te permet de le rejouer depuis le début." }),
+      raz);
+  }
+
   // ------------------------------------------------------------ aujourd'hui
 
   function vueJour() {
@@ -104,6 +140,7 @@
     });
 
     return el("div", {},
+      blocTest(),
       el("div", { class: "bloc" },
         el("p", { class: "etiquette-bloc", text: ouverte ? `Case ${c.numero} · aujourd’hui` : `Prochaine case : ${c.numero}` }),
         el("h2", { class: "titre-case", text: c.titre }),

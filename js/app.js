@@ -11,6 +11,8 @@
   const btnSon = document.getElementById("btn-son");
 
   const slug = slugDepuisUrl();
+  // Mode test de l'organisatrice : lien ?t=<joueuse d'essai>, jamais enregistré sur le téléphone.
+  const testId = new URLSearchParams(location.search).get("t");
   let etat = null;
   let decalage = 0; // heure du serveur moins heure du téléphone
   let joueur = null;
@@ -45,7 +47,7 @@
     E.neige(document.getElementById("neige"));
     majBoutonSon();
     btnSon.addEventListener("click", () => { E.basculeSon(); majBoutonSon(); });
-    btnJoueuse.addEventListener("click", ecranChoix);
+    if (!testId) btnJoueuse.addEventListener("click", ecranChoix);
     puceScore.addEventListener("click", () => { if (etat && etat.moi) panneauScore(); });
 
     if (!slug) {
@@ -53,8 +55,12 @@
       return;
     }
     try {
-      joueur = lireJoueuse();
+      joueur = testId || lireJoueuse();
       await charger();
+      if (testId && !etat.moi) {
+        contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien de test ne marche plus. Rouvre-le depuis l’espace parent." }));
+        return;
+      }
       if (!joueur || !etat.moi) { joueur = null; ecranChoix(); return; }
       dessinerCalendrier();
       surveiller();
@@ -118,7 +124,9 @@
     const prochaine = etat.cases.filter((c) => !c.disponible).sort((a, b) => a.numero - b.numero)[0];
     const aJouer = dispo.filter((c) => !c.resolue).sort((a, b) => b.numero - a.numero)[0];
     bandeau.classList.remove("masque");
-    if (!dispo.length && prochaine) {
+    if (etat.moi && etat.moi.test) {
+      bandeau.replaceChildren("🧪 ", el("strong", { text: "Mode test" }), " : toutes les cases sont ouvertes, et tes essais ne comptent pas pour les filles.");
+    } else if (!dispo.length && prochaine) {
       bandeau.replaceChildren("La première case s’ouvrira le ", el("strong", { text: quand(prochaine.ouverture) }), ". Patience…");
     } else if (aJouer) {
       bandeau.replaceChildren("✨ ", el("strong", { text: `La case ${aJouer.numero} t’attend !` }));
@@ -351,7 +359,19 @@
       el("div", { class: "fenetre-entete" },
         el("div", {}, el("p", { class: "jour", text: `Case ${c.numero} · ${cas ? fmtDate.format(new Date(cas.ouverture)) : ""}${d.famille ? " · " + d.famille : ""}` }), el("h2", { text: d.titre || `Case ${c.numero}` })),
         boutonFermer(fermer)),
-      zoneJeu, zoneBas);
+      zoneJeu, zoneBas,
+      etat.moi && etat.moi.test ? el("div", { class: "bloc" }, el("button", { class: "btn secondaire plein", type: "button", text: "↺ Rejouer ce jeu depuis le début (mode test)", onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try {
+          await rpc("cal_rejouer", args());
+          window.Jeux.oublier(c.numero);
+          d = await rpc("cal_ouvrir", args());
+          rafraichir();
+          zoneJeu.scrollIntoView({ behavior: "smooth", block: "start" });
+          E.toast("Jeu remis à zéro.");
+        } catch (e) { E.toast(e.message); }
+        b.disabled = false;
+      } })) : null);
     rafraichir();
   }
 

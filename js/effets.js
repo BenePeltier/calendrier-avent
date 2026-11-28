@@ -173,6 +173,31 @@
     }
     return t;
   }
+  // Une note de clochette (Simon) : une fondamentale et une harmonique qui s'éteignent doucement.
+  function clochette(freq, duree) {
+    const d = duree || 0.6;
+    note(freq, 0, d, 0.16, "sine");
+    note(freq * 2.01, 0, d * 0.6, 0.05, "sine");
+  }
+  // Une mélodie : [["E4", 1], ["G4", 0.5], ["R", 1]…] en temps, à un tempo donné. Renvoie sa durée en secondes.
+  const DEMI_TONS = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+  function frequence(nom) {
+    const m = /^([A-G])([#b]?)(\d)$/.exec(nom);
+    if (!m) return 0;
+    const n = DEMI_TONS[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) - 4) * 12;
+    return 440 * Math.pow(2, n / 12);
+  }
+  function melodie(notes, bpm) {
+    const a = contexte(); if (!a || !notes) return 0;
+    const temps = 60 / (bpm || 120);
+    let t = 0.05;
+    for (const [nom, duree] of notes) {
+      const f = frequence(nom);
+      if (f) { note(f, t, Math.max(0.18, duree * temps * 0.95), 0.16, "triangle"); note(f * 2, t, Math.max(0.1, duree * temps * 0.5), 0.03, "sine"); }
+      t += duree * temps;
+    }
+    return t;
+  }
   function vibre(motif) {
     try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) {}
   }
@@ -188,5 +213,5 @@
     minuteur = setTimeout(() => t.classList.remove("visible"), duree || 2800);
   }
 
-  window.Effets = { neige, poussiereEtoiles, confettis, carillon, fanfare, erreur, morse, vibre, toast, sonActif, basculeSon };
+  window.Effets = { neige, poussiereEtoiles, confettis, carillon, fanfare, erreur, morse, clochette, melodie, contexte, vibre, toast, sonActif, basculeSon };
 })();

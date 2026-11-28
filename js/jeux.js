@@ -306,7 +306,7 @@
         const rang = { absente: 0, ailleurs: 1, bonne: 2 };
         if (!etats[l] || rang[val] > rang[etats[l]]) etats[l] = val;
       });
-      const grille = el("div", { class: "mot-grille", style: `--n:${n}` });
+      const grille = el("div", { class: `mot-grille${n > 8 ? " long" : ""}`, style: `--n:${n}` });
       const msg = message();
       let occupe = false;
       function dessine() {
@@ -350,6 +350,7 @@
       const reste = max - essais.length;
       return [
         c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
+        c.definition ? el("p", { class: "definition-mot" }, "Définition : ", el("strong", { text: c.definition })) : null,
         el("p", { class: "legende-mot" }, el("span", { class: "pastille bonne" }), " bien placée ", el("span", { class: "pastille ailleurs" }), " ailleurs ", el("span", { class: "pastille absente" }), " absente"),
         grille,
         fini ? null : el("p", { class: "consigne centre-texte", text: `${reste} essai${reste > 1 ? "s" : ""} restant${reste > 1 ? "s" : ""}` }),
@@ -533,11 +534,20 @@
     return false;
   }
 
+  // Mode test : oublie ce qui a été tapé localement pour une case (avant de la rejouer).
+  function oublier(numero) {
+    for (const k of Object.keys(memoire)) if (k === `crypto-${numero}` || k.startsWith(`liste-${numero}-`)) delete memoire[k];
+    try {
+      const motif = new RegExp(`-${numero}-(junior|expert)$`);
+      for (const k of Object.keys(localStorage)) if (/^(quiz|sudoku|logique)-/.test(k) && motif.test(k)) localStorage.removeItem(k);
+    } catch (e) {}
+  }
+
   function rendre(conteneur, etat, outils) {
     const c = etat.contenu || {};
     const f = jeux[etat.mecanique] || jeux.texte;
     conteneur.replaceChildren(...[f(c, etat, outils || {})].flat(3).filter(Boolean));
   }
 
-  window.Jeux = { rendre, el, saisieIntegree, mecaniques: Object.keys(jeux) };
+  window.Jeux = { rendre, el, saisieIntegree, oublier, mecaniques: Object.keys(jeux) };
 })();

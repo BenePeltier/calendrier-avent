@@ -33,6 +33,8 @@ create table if not exists public.joueur (
   ordre       int  not null default 0,
   niveau      text not null default 'expert'              -- junior ou expert
 );
+-- Joueuse d'essai de l'organisatrice : toutes les cases ouvertes, invisible des autres, hors classement.
+alter table public.joueur add column if not exists test boolean not null default false;
 
 -- Une case = un jour. Son contenu dépend du niveau de la joueuse (table case_variante).
 create table if not exists public.case_jour (
@@ -155,7 +157,8 @@ begin
   end if;
   select * into c from public.case_jour where occasion_id = o.id and numero = p_numero;
   if not found then raise exception 'case inconnue'; end if;
-  if now() < public._ouverture(o, p_numero) then
+  if now() < public._ouverture(o, p_numero)
+     and not coalesce((select j.test from public.joueur j where j.id = p_joueur), false) then
     raise exception 'pas encore';
   end if;
   return c;
@@ -194,8 +197,9 @@ language sql stable security definer set search_path = public as $$
           - o.prix_flocon * count(*) filter (where p.flocon_achete)
           + coalesce(sum(c.bonus_equipe) filter (
               where c.bonus_equipe > 0 and p.resolue_at is not null
-                and (select count(*) from public.progression p2 where p2.case_id = c.id and p2.resolue_at is not null)
-                    >= (select count(*) from public.joueur j where j.occasion_id = o.id)), 0))::int
+                and (select count(*) from public.progression p2 join public.joueur j2 on j2.id = p2.joueur_id
+                      where p2.case_id = c.id and p2.resolue_at is not null and not j2.test)
+                    >= (select count(*) from public.joueur j where j.occasion_id = o.id and not j.test)), 0))::int
   from public.progression p
   join public.case_jour c on c.id = p.case_id
   where p.joueur_id = p_joueur and c.occasion_id = o.id
@@ -274,19 +278,19 @@ begin
     'paliers', o.paliers,
     'prix_flocon', o.prix_flocon,
     'joueurs', (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'prenom', j.prenom) order by j.ordre), '[]')
-                from public.joueur j where j.occasion_id = o.id),
+                from public.joueur j where j.occasion_id = o.id and not j.test),
     'moi', case when moi.id is null then null
-                else jsonb_build_object('id', moi.id, 'prenom', moi.prenom, 'niveau', moi.niveau,
+                else jsonb_build_object('id', moi.id, 'prenom', moi.prenom, 'niveau', moi.niveau, 'test', moi.test,
                                         'total', public._total(o, moi.id)) end,
     'classement', case when o.classement_visible then
                     (select coalesce(jsonb_agg(jsonb_build_object('prenom', j.prenom, 'total', public._total(o, j.id))
                                                order by public._total(o, j.id) desc, j.ordre), '[]')
-                       from public.joueur j where j.occasion_id = o.id) end,
+                       from public.joueur j where j.occasion_id = o.id and not j.test) end,
     'cases', (select coalesce(jsonb_agg(jsonb_build_object(
                   'numero', c.numero,
                   'position', c.position,
                   'ouverture', public._ouverture(o, c.numero),
-                  'disponible', now() >= public._ouverture(o, c.numero),
+                  'disponible', now() >= public._ouverture(o, c.numero) or coalesce(moi.test, false),
                   'ouverte', p.ouverte_at is not null,
                   'resolue', p.resolue_at is not null,
                   'points', coalesce(p.points, 0),
@@ -607,6 +611,37 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- Mode test : rejouer une case (ou tout le calendrier) depuis le début. Réservé aux joueuses d'essai.
+create or replace function public.cal_rejouer(p_slug text, p_joueur uuid, p_numero int default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o public.occasion;
+begin
+  o := public._occ(p_slug);
+  if not exists (select 1 from public.joueur j where j.id = p_joueur and j.occasion_id = o.id and j.test) then
+    raise exception 'réservé au mode test';
+  end if;
+  delete from public.progression p using public.case_jour c
+   where p.case_id = c.id and c.occasion_id = o.id and p.joueur_id = p_joueur
+     and (p_numero is null or c.numero = p_numero);
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Les deux joueuses d'essai (Junior et Expert) de l'organisatrice, créées au besoin.
+create or replace function public.adm_test(p_slug text, p_pin text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare o public.occasion; niv text;
+begin
+  o := public._occ_admin(p_slug, p_pin);
+  foreach niv in array array['junior', 'expert'] loop
+    if not exists (select 1 from public.joueur where occasion_id = o.id and test and niveau = niv) then
+      insert into public.joueur (occasion_id, prenom, ordre, niveau, test)
+      values (o.id, case niv when 'junior' then 'Test Junior' else 'Test Expert' end,
+              case niv when 'junior' then 100 else 101 end, niv, true);
+    end if;
+  end loop;
+  return (select jsonb_object_agg(niveau, id) from public.joueur where occasion_id = o.id and test);
+end $$;
+
 -- ---------------------------------------------------------------- droits
 
 -- On ne touche qu'aux fonctions du calendrier (le projet peut contenir d'autres choses).
@@ -636,6 +671,8 @@ revoke all on function public.adm_maj_variante(text, text, int, text, jsonb) fro
 revoke all on function public.adm_maj_occasion(text, text, jsonb) from public;
 revoke all on function public.adm_progression(text, text, uuid, int, text, int) from public;
 revoke all on function public.adm_maj_joueur(text, text, uuid, text, text) from public;
+revoke all on function public.cal_rejouer(text, uuid, int) from public;
+revoke all on function public.adm_test(text, text) from public;
 grant execute on function public.cal_etat(text, uuid)                           to anon, authenticated;
 grant execute on function public.cal_ouvrir(text, uuid, int)                    to anon, authenticated;
 grant execute on function public.cal_repondre(text, uuid, int, text, int)       to anon, authenticated;
@@ -650,3 +687,5 @@ grant execute on function public.adm_maj_variante(text, text, int, text, jsonb) 
 grant execute on function public.adm_maj_occasion(text, text, jsonb)            to anon, authenticated;
 grant execute on function public.adm_progression(text, text, uuid, int, text, int) to anon, authenticated;
 grant execute on function public.adm_maj_joueur(text, text, uuid, text, text)   to anon, authenticated;
+grant execute on function public.cal_rejouer(text, uuid, int)                   to anon, authenticated;
+grant execute on function public.adm_test(text, text)                           to anon, authenticated;
