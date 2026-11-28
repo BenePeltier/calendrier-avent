@@ -895,3 +895,52 @@ a.btn { text-decoration: none; }
 .mm-palette .mm-pion { width: 42px; height: 42px; }
 .legende-mot .leg { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
 .fenetre:focus { outline: none; }
+
+/* ------------------------------------------------------------ image derrière les portes */
+
+.case.avec-fond .interieur {
+  background-color: var(--nuit-2);
+  background-repeat: no-repeat;
+  grid-template-rows: none;
+  grid-auto-flow: column;
+  place-content: end;
+  gap: 3px;
+  padding: 4px;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
+}
+.case.avec-fond .flocon-case,
+.case.avec-fond .points-case {
+  background: rgba(255, 246, 214, 0.9);
+  color: var(--nuit-1);
+  border-radius: 6px;
+  padding: 1px 5px;
+  line-height: 1.3;
+}
+.case.avec-fond .flocon-case { font-size: 15px; }
+.case.grande.avec-fond .flocon-case { font-size: 20px; }
+.case.avec-fond .points-case { font-size: 10px; }
+.image-entiere { display: block; width: 100%; height: auto; border-radius: 12px; }
+
+/* ------------------------------------------------------------ cadeau surprise */
+
+.cadeau-zone { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 6px 0 4px; }
+.cadeau-boite { font-size: 96px; line-height: 1; animation: cadeau-attend 1.6s ease-in-out infinite; }
+.cadeau-boite.ouvre { animation: cadeau-ouvre 0.7s ease-in forwards; }
+.cadeau-titre { margin: 4px 0 0; }
+.etiquette-cadeau { margin: 0; font-weight: 900; color: var(--or); letter-spacing: 0.04em; text-transform: uppercase; font-size: 13px; }
+.cadeau-message { margin: 0; font-size: clamp(1.25rem, 1.1rem + 1vw, 1.5rem); line-height: 1.35; font-weight: 700; white-space: pre-line; text-wrap: balance; }
+.cadeau-image { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; }
+@keyframes cadeau-attend {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-8deg) scale(1.05); }
+  40% { transform: rotate(7deg) scale(1.05); }
+  60% { transform: rotate(-4deg) scale(1.02); }
+}
+@keyframes cadeau-ouvre {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35) rotate(10deg); opacity: 1; }
+  100% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cadeau-boite, .cadeau-boite.ouvre { animation: none; }
+}

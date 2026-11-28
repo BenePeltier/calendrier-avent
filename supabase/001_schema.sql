@@ -91,6 +91,28 @@ alter table public.case_variante enable row level security;
 alter table public.progression   enable row level security;
 -- Aucune policy : l'accès direct est refusé à anon et authenticated.
 
+-- Image cachée derrière les portes : chaque case terminée en dévoile un morceau.
+alter table public.occasion add column if not exists image_fond text;
+
+-- Cadeaux surprise : l'organisatrice les déclenche quand elle veut, pour une personne ou pour tout le monde.
+create table if not exists public.surprise (
+  id          uuid primary key default gen_random_uuid(),
+  occasion_id uuid not null references public.occasion on delete cascade,
+  joueur_id   uuid references public.joueur on delete cascade,   -- null : pour tout le monde
+  message     text not null,
+  image       text,
+  a_partir_de timestamptz not null default now(),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.surprise_vue (
+  surprise_id uuid not null references public.surprise on delete cascade,
+  joueur_id   uuid not null references public.joueur on delete cascade,
+  vue_at      timestamptz not null default now(),
+  primary key (surprise_id, joueur_id)
+);
+alter table public.surprise     enable row level security;
+alter table public.surprise_vue enable row level security;
+
 -- ---------------------------------------------------------------- utilitaires
 
 create or replace function public._norm(t text) returns text
@@ -277,6 +299,14 @@ begin
     'maintenant', now(),
     'paliers', o.paliers,
     'prix_flocon', o.prix_flocon,
+    'fond', case when o.image_fond is null then null else md5(o.image_fond) end,
+    'surprise', (select jsonb_build_object('id', s.id, 'message', s.message, 'image', s.image)
+                   from public.surprise s
+                  where s.occasion_id = o.id and moi.id is not null
+                    and (s.joueur_id = moi.id or (s.joueur_id is null and not moi.test))
+                    and s.a_partir_de <= now()
+                    and not exists (select 1 from public.surprise_vue sv where sv.surprise_id = s.id and sv.joueur_id = moi.id)
+                  order by s.a_partir_de limit 1),
     'joueurs', (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'prenom', j.prenom) order by j.ordre), '[]')
                 from public.joueur j where j.occasion_id = o.id and not j.test),
     'moi', case when moi.id is null then null
@@ -518,7 +548,14 @@ begin
     'progression', (select coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object('numero', c.numero)), '[]')
                     from public.progression p
                     join public.case_jour c on c.id = p.case_id
-                    where c.occasion_id = o.id)
+                    where c.occasion_id = o.id),
+    'surprises', (select coalesce(jsonb_agg(jsonb_build_object(
+                    'id', s.id, 'joueur_id', s.joueur_id, 'message', s.message, 'image', s.image is not null,
+                    'a_partir_de', s.a_partir_de,
+                    'vues', (select coalesce(jsonb_agg(jsonb_build_object('joueur_id', sv.joueur_id, 'vue_at', sv.vue_at)), '[]')
+                               from public.surprise_vue sv where sv.surprise_id = s.id))
+                  order by s.a_partir_de desc), '[]')
+                  from public.surprise s where s.occasion_id = o.id)
   );
 end $$;
 
@@ -570,7 +607,8 @@ begin
     heure_ouverture    = coalesce((p_data->>'heure_ouverture')::time, heure_ouverture),
     message_final      = case when p_data ? 'message_final' then p_data->>'message_final' else message_final end,
     paliers            = coalesce(p_data->'paliers', paliers),
-    classement_visible = coalesce((p_data->>'classement_visible')::boolean, classement_visible)
+    classement_visible = coalesce((p_data->>'classement_visible')::boolean, classement_visible),
+    image_fond         = case when p_data ? 'image_fond' then nullif(p_data->>'image_fond', '') else image_fond end
   where id = o.id;
   return jsonb_build_object('ok', true);
 end $$;
@@ -645,6 +683,48 @@ end $$;
 
 -- ---------------------------------------------------------------- droits
 
+-- ---------------------------------------------------------------- image derrière les portes et cadeaux surprise
+
+-- L'image (souvent une photo) n'est envoyée qu'une fois : cal_etat ne donne que son empreinte.
+create or replace function public.cal_fond(p_slug text) returns text
+language sql stable security definer set search_path = public as $$
+  select image_fond from public.occasion where slug = p_slug
+$$;
+
+create or replace function public.cal_surprise_vue(p_slug text, p_joueur uuid, p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o public.occasion;
+begin
+  o := public._occ(p_slug);
+  if not exists (select 1 from public.joueur where id = p_joueur and occasion_id = o.id) then raise exception 'joueur inconnu'; end if;
+  if not exists (select 1 from public.surprise where id = p_id and occasion_id = o.id) then raise exception 'surprise inconnue'; end if;
+  insert into public.surprise_vue (surprise_id, joueur_id) values (p_id, p_joueur) on conflict do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.adm_surprise(p_slug text, p_pin text, p_joueur uuid, p_message text, p_image text default null, p_quand timestamptz default null)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare o public.occasion; nouvel uuid;
+begin
+  o := public._occ_admin(p_slug, p_pin);
+  if coalesce(trim(p_message), '') = '' then raise exception 'Écris un message pour la surprise.'; end if;
+  if p_joueur is not null and not exists (select 1 from public.joueur where id = p_joueur and occasion_id = o.id) then raise exception 'joueur inconnu'; end if;
+  insert into public.surprise (occasion_id, joueur_id, message, image, a_partir_de)
+  values (o.id, p_joueur, trim(p_message), nullif(p_image, ''), coalesce(p_quand, now()))
+  returning id into nouvel;
+  return jsonb_build_object('ok', true, 'id', nouvel);
+end $$;
+
+create or replace function public.adm_surprise_suppr(p_slug text, p_pin text, p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare o public.occasion;
+begin
+  o := public._occ_admin(p_slug, p_pin);
+  delete from public.surprise where id = p_id and occasion_id = o.id;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- On ne touche qu'aux fonctions du calendrier (le projet peut contenir d'autres choses).
 revoke all on function public._norm(text) from public, anon, authenticated;
 revoke all on function public._ouverture(public.occasion, int) from public, anon, authenticated;
@@ -674,6 +754,10 @@ revoke all on function public.adm_progression(text, text, uuid, int, text, int) 
 revoke all on function public.adm_maj_joueur(text, text, uuid, text, text) from public;
 revoke all on function public.cal_rejouer(text, uuid, int) from public;
 revoke all on function public.adm_test(text, text) from public;
+revoke all on function public.cal_fond(text) from public;
+revoke all on function public.cal_surprise_vue(text, uuid, uuid) from public;
+revoke all on function public.adm_surprise(text, text, uuid, text, text, timestamptz) from public;
+revoke all on function public.adm_surprise_suppr(text, text, uuid) from public;
 grant execute on function public.cal_etat(text, uuid)                           to anon, authenticated;
 grant execute on function public.cal_ouvrir(text, uuid, int)                    to anon, authenticated;
 grant execute on function public.cal_repondre(text, uuid, int, text, int)       to anon, authenticated;
@@ -690,3 +774,7 @@ grant execute on function public.adm_progression(text, text, uuid, int, text, in
 grant execute on function public.adm_maj_joueur(text, text, uuid, text, text)   to anon, authenticated;
 grant execute on function public.cal_rejouer(text, uuid, int)                   to anon, authenticated;
 grant execute on function public.adm_test(text, text)                           to anon, authenticated;
+grant execute on function public.cal_fond(text)                                 to anon, authenticated;
+grant execute on function public.cal_surprise_vue(text, uuid, uuid)             to anon, authenticated;
+grant execute on function public.adm_surprise(text, text, uuid, text, text, timestamptz) to anon, authenticated;
+grant execute on function public.adm_surprise_suppr(text, text, uuid)           to anon, authenticated;

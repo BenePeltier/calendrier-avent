@@ -115,8 +115,106 @@
       b.addEventListener("click", () => toucherCase(c, b));
       return b;
     }));
-    contenu.replaceChildren(grille);
+    const tout = etat.cases.length > 0 && etat.cases.every((c) => c.resolue);
+    const voirImage = tout ? el("div", { class: "rangee centre", style: "margin-top:16px" },
+      el("button", { class: "btn", type: "button", text: "🖼️ Voir l’image en entier", onclick: imageEntiere })) : null;
+    contenu.replaceChildren(grille, voirImage || "");
     majBandeau();
+    placerFond(grille);
+    proposerSurprise();
+  }
+
+  // ------------------------------------------------------------ image derrière les portes
+  // Chaque case terminée dévoile son morceau d'une grande image (photo choisie par l'organisatrice,
+  // ou l'illustration de Noël). L'image n'est téléchargée qu'une fois, puis gardée sur le téléphone.
+
+  const FOND_DEFAUT = "img/fond-noel.svg";
+  let fond = { version: undefined, src: null, img: null };
+
+  async function chargerFond() {
+    const version = etat.fond || "defaut";
+    if (fond.version === version && fond.img) return fond;
+    let src = FOND_DEFAUT;
+    if (etat.fond) {
+      const cle = `cal-fond-${slug}`;
+      let cache = null;
+      try { cache = JSON.parse(localStorage.getItem(cle) || "null"); } catch (e) {}
+      let data = cache && cache.v === etat.fond ? cache.data : null;
+      if (!data) {
+        try { data = await rpc("cal_fond", { p_slug: slug }); } catch (e) {}
+        if (data) { try { localStorage.setItem(cle, JSON.stringify({ v: etat.fond, data })); } catch (e) {} }
+      }
+      if (data) {
+        // Une adresse courte (blob:) plutôt que la photo entière recopiée dans le style de 24 cases.
+        try { src = URL.createObjectURL(await (await fetch(data)).blob()); } catch (e) { src = data; }
+      }
+    }
+    const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    fond = { version, src, img };
+    return fond;
+  }
+
+  async function placerFond(grille) {
+    const f = await chargerFond();
+    if (!f.img || !grille.isConnected) return;
+    const g = grille.getBoundingClientRect();
+    const iw = f.img.naturalWidth || 400, ih = f.img.naturalHeight || 700;
+    const k = Math.max(g.width / iw, g.height / ih);
+    const bw = iw * k, bh = ih * k, ox = (bw - g.width) / 2, oy = (bh - g.height) / 2;
+    for (const b of grille.querySelectorAll(".case.terminee")) {
+      const r = b.getBoundingClientRect();
+      const int = b.querySelector(".interieur");
+      b.classList.add("avec-fond");
+      int.style.backgroundImage = `url("${f.src}")`;
+      int.style.backgroundSize = `${bw}px ${bh}px`;
+      int.style.backgroundPosition = `${-(r.left - g.left + ox)}px ${-(r.top - g.top + oy)}px`;
+    }
+  }
+  let finRedim = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(finRedim);
+    finRedim = setTimeout(() => { const g = document.querySelector(".calendrier"); if (g) placerFond(g); }, 150);
+  });
+
+  function imageEntiere() {
+    const { fenetre, fermer } = fenetreModale("L’image en entier");
+    fenetre.append(
+      el("div", { class: "fenetre-entete" }, el("div", {}, el("h2", { text: "L’image en entier" })), boutonFermer(fermer)),
+      el("img", { class: "image-entiere", src: fond.src || FOND_DEFAUT, alt: "L’image cachée derrière les portes" }));
+  }
+
+  // ------------------------------------------------------------ cadeau surprise
+  // L'organisatrice l'envoie depuis son espace ; il s'ouvre la prochaine fois que le calendrier s'affiche.
+
+  const surprisesMontrees = new Set();
+  function proposerSurprise() {
+    const s = etat && etat.surprise;
+    if (!s || surprisesMontrees.has(s.id) || document.querySelector(".voile")) return;
+    surprisesMontrees.add(s.id);
+    const { fenetre, fermer, quandFerme } = fenetreModale("Cadeau surprise");
+    const boite = el("div", { class: "cadeau-boite", "aria-hidden": "true", text: "🎁" });
+    const ouvrir = el("button", { class: "btn plein", type: "button", text: "Ouvrir mon cadeau" });
+    const zone = el("div", { class: "cadeau-zone" }, boite,
+      el("h2", { class: "cadeau-titre", text: "Une surprise t’attend !" }),
+      el("p", { class: "consigne centre-texte", text: "Quelqu’un a pensé à toi aujourd’hui…" }), ouvrir);
+    let ouvert = false;
+    ouvrir.addEventListener("click", () => {
+      if (ouvert) return;
+      ouvert = true;
+      rpc("cal_surprise_vue", { p_slug: slug, p_joueur: joueur, p_id: s.id }).catch(() => {});
+      boite.classList.add("ouvre");
+      E.fanfare(); E.confettis(); E.vibre([20, 40, 20]);
+      setTimeout(() => {
+        zone.replaceChildren(
+          el("p", { class: "etiquette-cadeau", text: "🎁 Ta surprise" }),
+          el("p", { class: "cadeau-message", text: s.message }),
+          s.image ? el("img", { class: "cadeau-image", src: s.image, alt: "" }) : null,
+          el("button", { class: "btn plein", type: "button", text: "Merci !", onclick: fermer }));
+      }, 700);
+    });
+    // Fermée sans l'ouvrir : elle reviendra au prochain affichage du calendrier.
+    quandFerme(() => { if (!ouvert) surprisesMontrees.delete(s.id); });
+    fenetre.append(el("div", { class: "fenetre-entete" }, el("div", {}), boutonFermer(fermer)), zone);
   }
 
   function majBandeau() {
@@ -125,7 +223,7 @@
     const aJouer = dispo.filter((c) => !c.resolue).sort((a, b) => b.numero - a.numero)[0];
     bandeau.classList.remove("masque");
     if (etat.moi && etat.moi.test) {
-      bandeau.replaceChildren("🧪 ", el("strong", { text: "Mode test" }), " : toutes les cases sont ouvertes, et tes essais ne comptent pas pour les filles.");
+      bandeau.replaceChildren("🧪 ", el("strong", { text: "Mode test" }), " : toutes les cases sont ouvertes, et tes essais ne comptent dans aucun score.");
     } else if (!dispo.length && prochaine) {
       bandeau.replaceChildren("La première case s’ouvrira le ", el("strong", { text: quand(prochaine.ouverture) }), ". Patience…");
     } else if (aJouer) {

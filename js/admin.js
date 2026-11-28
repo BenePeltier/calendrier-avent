@@ -81,6 +81,17 @@
   }
 
   const maintenant = () => new Date(donnees.maintenant);
+  // « Lucie, Manon et Alice », ou un seul prénom pour un calendrier à une personne.
+  function prenoms() {
+    const ps = donnees.joueurs.map((j) => j.prenom);
+    if (!ps.length) return "les joueurs";
+    return ps.length === 1 ? ps[0] : `${ps.slice(0, -1).join(", ")} et ${ps[ps.length - 1]}`;
+  }
+  // Les niveaux vraiment joués (un seul depuis que tout le monde est en Expert).
+  function niveauxJoues() {
+    const ns = Object.keys(NIVEAUX).filter((n) => donnees.joueurs.some((j) => j.niveau === n));
+    return ns.length ? ns : Object.keys(NIVEAUX);
+  }
   const progres = (joueurId, numero) => donnees.progression.find((p) => p.joueur_id === joueurId && p.numero === numero);
   const variante = (c, niveau) => (c.variantes || []).find((v) => v.niveau === niveau) || (c.variantes || [])[0];
 
@@ -116,8 +127,8 @@
     });
     const texte = (n) => (niveaux.length > 1 ? `Tester en ${NIVEAUX[n]}` : "Tester les jeux");
     return el("div", { class: "bloc" },
-      el("p", { class: "etiquette-bloc", text: "🧪 Tester les jeux comme les filles" }),
-      el("p", { class: "consigne", text: "Un calendrier d’essai où toutes les cases sont déjà ouvertes, avec les vrais jeux et les vrais points. Les filles ne le voient pas et tes essais ne comptent pas." }),
+      el("p", { class: "etiquette-bloc", text: `🧪 Tester les jeux comme ${prenoms()}` }),
+      el("p", { class: "consigne", text: `Un calendrier d’essai où toutes les cases sont déjà ouvertes, avec les vrais jeux et les vrais points. ${donnees.joueurs.length > 1 ? "Personne d’autre ne le voit" : `${prenoms()} ne le voit pas`}, et tes essais ne comptent pas.` }),
       el("div", { class: "actions" }, niveaux.map((n) => el("a", { class: "btn", href: lien(n), target: "_blank", rel: "noopener", text: texte(n) }))),
       el("p", { class: "consigne", style: "margin-top:10px", text: "Dans chaque jeu, un bouton en bas te permet de le rejouer depuis le début." }),
       raz);
@@ -143,6 +154,7 @@
 
     return el("div", {},
       blocTest(),
+      blocSurprise(),
       el("div", { class: "bloc" },
         el("p", { class: "etiquette-bloc", text: ouverte ? `Case ${c.numero} · aujourd’hui` : `Prochaine case : ${c.numero}` }),
         el("h2", { class: "titre-case", text: c.titre }),
@@ -151,14 +163,73 @@
         c.preparation ? el("p", { class: "indice", text: `À préparer : ${c.preparation}` }) : null,
         ouverte ? el("div", { style: "margin-top:12px;display:grid;gap:8px" }, lignesJoueuses) : null,
         el("details", { style: "margin-top:12px" }, el("summary", { text: "Voir les solutions" }),
-          Object.keys(NIVEAUX).map((n) => el("p", { class: "consigne" }, el("strong", { text: `${NIVEAUX[n]} : ` }), resumeSolution(c, variante(c, n))))),
+          niveauxJoues().map((n) => el("p", { class: "consigne" }, niveauxJoues().length > 1 ? el("strong", { text: `${NIVEAUX[n]} : ` }) : null, resumeSolution(c, variante(c, n))))),
         el("div", { class: "actions" },
-          el("button", { class: "btn secondaire", type: "button", text: "Essayer en Junior", onclick: () => apercu(c, "junior") }),
-          el("button", { class: "btn secondaire", type: "button", text: "Essayer en Expert", onclick: () => apercu(c, "expert") }))),
+          niveauxJoues().map((n) => el("button", { class: "btn secondaire", type: "button", text: niveauxJoues().length > 1 ? `Essayer en ${NIVEAUX[n]}` : "Essayer ce jeu", onclick: () => apercu(c, n) })))),
       el("div", { class: "bloc" }, el("label", { style: "margin-top:0", text: "Les jours suivants" }),
         aVenir.filter((x) => x.numero !== c.numero).slice(0, 4).map((x) => el("p", { style: "margin:6px 0" },
           el("strong", { text: `Case ${x.numero}` }), ` · ${fmtJour.format(new Date(x.ouverture))} · ${x.titre}`,
           x.a_completer ? el("span", { class: "badge", style: "margin-left:6px", text: "à compléter" }) : null))));
+  }
+
+  // ------------------------------------------------------------ cadeau surprise
+
+  function blocSurprise() {
+    const t = donnees.testeurs || {};
+    const testeur = t[niveauxJoues()[0]] || t.expert || t.junior;
+    const pour = el("select", { class: "champ", "aria-label": "Pour qui ?" },
+      donnees.joueurs.length > 1 ? el("option", { value: "", text: "Tout le monde" }) : null,
+      donnees.joueurs.map((j) => el("option", { value: j.id, text: j.prenom })),
+      testeur ? el("option", { value: testeur.id, text: "Moi, pour essayer (calendrier de test)" }) : null);
+    const texte = el("textarea", { class: "champ", style: "min-height:90px", placeholder: "Ex. : Un bon pour un chocolat chaud en tête-à-tête, à utiliser quand tu veux !" });
+    let image = null;
+    const vignette = el("div", { class: "vignettes" });
+    const fichier = el("input", { type: "file", accept: "image/*", class: "champ" });
+    fichier.addEventListener("change", async () => {
+      if (!fichier.files[0]) return;
+      try { image = await compresserImage(fichier.files[0], 900); } catch (e) { E.toast(e.message); return; }
+      vignette.replaceChildren(el("div", { class: "vignette" }, el("img", { src: image, alt: "" }),
+        el("button", { type: "button", "aria-label": "Retirer", text: "✕", onclick: () => { image = null; fichier.value = ""; vignette.replaceChildren(); } })));
+    });
+    const quand = el("input", { class: "champ", type: "datetime-local", "aria-label": "Quand ?" });
+    const msg = el("p", { class: "message" });
+    const envoyer = el("button", { class: "btn", type: "button", text: "🎁 Envoyer la surprise" });
+    envoyer.addEventListener("click", async () => {
+      if (!texte.value.trim()) { msg.className = "message erreur"; msg.textContent = "Écris d’abord le message de la surprise."; return; }
+      envoyer.disabled = true;
+      try {
+        await rpc("adm_surprise", { p_slug: slug, p_pin: pin, p_joueur: pour.value || null, p_message: texte.value.trim(), p_image: image,
+          p_quand: quand.value ? new Date(quand.value).toISOString() : null });
+        await charger(); dessiner();
+        E.toast(quand.value ? "Surprise programmée !" : "Surprise envoyée ! Elle s’ouvrira à la prochaine visite du calendrier.");
+      } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; envoyer.disabled = false; }
+    });
+
+    const nom = (id) => (id ? ((donnees.joueurs.find((j) => j.id === id) || {}).prenom || "Moi (test)") : "Tout le monde");
+    const liste = (donnees.surprises || []).slice(0, 10).map((s) => {
+      const vues = (s.vues || []).map((v) => `${nom(v.joueur_id)} (${fmt.format(new Date(v.vue_at))})`);
+      const programmee = new Date(s.a_partir_de) > maintenant();
+      const statutTexte = programmee ? `programmée pour ${fmt.format(new Date(s.a_partir_de))}`
+        : vues.length ? `ouverte par ${vues.join(", ")}` : "pas encore ouverte";
+      const suppr = el("button", { class: "btn secondaire", type: "button", text: "Supprimer" });
+      suppr.addEventListener("click", async () => {
+        if (!confirm("Supprimer cette surprise ?")) return;
+        try { await rpc("adm_surprise_suppr", { p_slug: slug, p_pin: pin, p_id: s.id }); await charger(); dessiner(); } catch (e) { E.toast(e.message); }
+      });
+      return el("div", { class: "ligne-joueuse" },
+        el("div", {}, el("strong", { text: `Pour ${nom(s.joueur_id)}` }), el("div", { text: `${s.message}${s.image ? " 📷" : ""}` }), el("div", { class: "s", text: statutTexte })),
+        suppr);
+    });
+
+    return el("div", { class: "bloc" },
+      el("p", { class: "etiquette-bloc", text: "🎁 Cadeau surprise" }),
+      el("p", { class: "consigne", text: "Quand tu en as envie, offre un petit cadeau : il s’ouvrira dans une jolie fenêtre la prochaine fois que le calendrier s’affiche." }),
+      el("label", { text: "Pour qui ?" }), pour,
+      el("label", { text: "Le cadeau (ce qui s’affiche)" }), texte,
+      el("label", { text: "Une photo, si tu veux" }), fichier, vignette,
+      el("label", { text: "Quand ? (laisse vide pour tout de suite)" }), quand,
+      el("div", { class: "actions" }, envoyer), msg,
+      liste.length ? el("div", { style: "margin-top:12px;display:grid;gap:8px" }, el("label", { style: "margin:0", text: "Surprises déjà envoyées" }), liste) : null);
   }
 
   // ------------------------------------------------------------ liste des cases
@@ -421,6 +492,17 @@
       prenom: el("input", { class: "champ", value: j.prenom, "aria-label": "Prénom" }),
       niveau: el("select", { class: "champ", "aria-label": `Niveau de ${j.prenom}` }, Object.entries(NIVEAUX).map(([k, v]) => el("option", { value: k, selected: k === j.niveau, text: v }))),
     }));
+    let fond = o.image_fond || null, fondChange = false;
+    const apercuFond = el("div", { class: "apercu-fond" });
+    const dessinerFond = () => apercuFond.replaceChildren(el("img", { src: fond || "img/fond-noel.svg", alt: "Image derrière les portes" }));
+    dessinerFond();
+    const fichierFond = el("input", { type: "file", accept: "image/*", class: "champ" });
+    fichierFond.addEventListener("change", async () => {
+      if (!fichierFond.files[0]) return;
+      try { fond = await compresserImage(fichierFond.files[0], 1100); fondChange = true; dessinerFond(); E.toast("Pense à enregistrer les réglages."); } catch (e) { E.toast(e.message); }
+    });
+    const fondDefaut = el("button", { class: "btn secondaire", type: "button", text: "Remettre l’illustration de Noël",
+      onclick: () => { fond = null; fondChange = true; fichierFond.value = ""; dessinerFond(); E.toast("Pense à enregistrer les réglages."); } });
     const msg = el("p", { class: "message" });
     const enregistrer = el("button", { class: "btn", type: "button", text: "Enregistrer les réglages" });
     enregistrer.addEventListener("click", async () => {
@@ -429,6 +511,7 @@
         await rpc("adm_maj_occasion", { p_slug: slug, p_pin: pin, p_data: {
           titre: titre.value, date_debut: debut.value, heure_ouverture: heure.value, message_final: final.value,
           classement_visible: classement.checked,
+          ...(fondChange ? { image_fond: fond || "" } : {}),
           paliers: paliers.map((p) => ({ nom: p.nom.value.trim() || "Palier", points: parseInt(p.points.value, 10) || 0 })).sort((a, b) => a.points - b.points),
         } });
         for (const j of joueuses) await rpc("adm_maj_joueur", { p_slug: slug, p_pin: pin, p_joueur: j.id, p_prenom: j.prenom.value.trim(), p_niveau: j.niveau.value });
@@ -442,13 +525,17 @@
     copier.addEventListener("click", async () => { try { await navigator.clipboard.writeText(lienJeu); E.toast("Lien copié !"); } catch (e) { E.toast("Copie impossible : sélectionne le lien à la main."); } });
     return el("div", {},
       el("div", { class: "bloc" },
-        el("label", { style: "margin-top:0", text: "Lien à envoyer aux filles" }), el("p", { class: "lien", text: lienJeu }), copier),
+        el("label", { style: "margin-top:0", text: `Lien à envoyer à ${prenoms()}` }), el("p", { class: "lien", text: lienJeu }), copier),
+      el("div", { class: "bloc" },
+        el("label", { style: "margin-top:0", text: "Image cachée derrière les portes" }),
+        el("p", { class: "consigne", text: "Chaque case terminée en dévoile un morceau, et l’image est entière quand tout est fini. Une photo en hauteur marche le mieux." }),
+        apercuFond, fichierFond, el("div", { class: "actions" }, fondDefaut)),
       el("div", { class: "bloc" },
         el("label", { style: "margin-top:0", text: "Joueuses : prénom et niveau" }),
         el("div", { style: "display:grid;gap:6px" }, joueuses.map((j) => el("div", { class: "deux" }, j.prenom, j.niveau))),
         el("label", { text: "Paliers du cadeau (points)" }),
         el("div", { style: "display:grid;gap:6px" }, paliers.map((p) => el("div", { class: "deux" }, p.nom, p.points))),
-        el("label", { style: "display:flex;gap:8px;align-items:center" }, classement, "Les filles voient les scores des autres"),
+        donnees.joueurs.length > 1 ? el("label", { style: "display:flex;gap:8px;align-items:center" }, classement, "Chacun voit les scores des autres") : null,
         el("label", { text: "Titre du calendrier" }), titre,
         el("div", { class: "deux" }, el("div", {}, el("label", { text: "Premier jour" }), debut), el("div", {}, el("label", { text: "Heure d’ouverture" }), heure)),
         el("label", { text: "Message final (affiché le 24 à la fin de la finale)" }), final,
