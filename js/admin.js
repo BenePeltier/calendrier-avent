@@ -100,24 +100,25 @@
 
   function blocTest() {
     const t = donnees.testeurs || {};
-    if (!t.junior || !t.expert) return null;
+    // Seulement les niveaux joués par les filles (un seul bouton si elles sont toutes au même niveau).
+    const niveaux = ["junior", "expert"].filter((n) => t[n] && donnees.joueurs.some((j) => j.niveau === n));
+    if (!niveaux.length) return null;
     const lien = (n) => `index.html?c=${encodeURIComponent(slug)}&t=${encodeURIComponent(t[n].id)}`;
     const raz = el("button", { class: "btn secondaire", type: "button", text: "Tout remettre à zéro" });
     raz.addEventListener("click", async () => {
-      if (!confirm("Effacer tous tes essais en Junior et en Expert ?")) return;
+      if (!confirm("Effacer tous tes essais ?")) return;
       raz.disabled = true;
       try {
-        for (const n of ["junior", "expert"]) await rpc("cal_rejouer", { p_slug: slug, p_joueur: t[n].id, p_numero: null });
+        for (const n of niveaux) await rpc("cal_rejouer", { p_slug: slug, p_joueur: t[n].id, p_numero: null });
         E.toast("Tes essais sont effacés.");
       } catch (e) { E.toast(e.message); }
       raz.disabled = false;
     });
+    const texte = (n) => (niveaux.length > 1 ? `Tester en ${NIVEAUX[n]}` : "Tester les jeux");
     return el("div", { class: "bloc" },
       el("p", { class: "etiquette-bloc", text: "🧪 Tester les jeux comme les filles" }),
       el("p", { class: "consigne", text: "Un calendrier d’essai où toutes les cases sont déjà ouvertes, avec les vrais jeux et les vrais points. Les filles ne le voient pas et tes essais ne comptent pas." }),
-      el("div", { class: "actions" },
-        el("a", { class: "btn", href: lien("junior"), target: "_blank", rel: "noopener", text: "Tester en Junior" }),
-        el("a", { class: "btn", href: lien("expert"), target: "_blank", rel: "noopener", text: "Tester en Expert" })),
+      el("div", { class: "actions" }, niveaux.map((n) => el("a", { class: "btn", href: lien(n), target: "_blank", rel: "noopener", text: texte(n) }))),
       el("p", { class: "consigne", style: "margin-top:10px", text: "Dans chaque jeu, un bouton en bas te permet de le rejouer depuis le début." }),
       raz);
   }

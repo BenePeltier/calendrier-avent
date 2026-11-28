@@ -331,7 +331,8 @@ begin
   if r = '' then return jsonb_build_object('ok', false); end if;
 
   if c.type_score = 'enigme' and p.etape < jsonb_array_length(v.etapes) then
-    if r = public._norm(v.etapes->p.etape->>'code') then
+    if r = public._norm(v.etapes->p.etape->>'code')
+       or exists (select 1 from jsonb_array_elements_text(coalesce(v.etapes->p.etape->'codes', '[]'::jsonb)) a where public._norm(a) = r) then
       update public.progression set etape = etape + 1, erreurs = 0
        where joueur_id = p_joueur and case_id = c.id returning * into p;
       return public._etat_case(o, c, v, p, p_joueur) || '{"ok": true, "etape_ok": true}';

@@ -109,6 +109,51 @@
       i === 2 ? el("button", { type: "button", class: "touche large", "aria-label": "Effacer", text: "⌫", onclick: () => onTouche("EFFACER") }) : null)));
   }
 
+  // Extraits musicaux : un seul lecteur, débloqué par le bouton « C'est parti » (obligatoire sur iPhone),
+  // et l'aperçu de 30 secondes du morceau, cherché sur iTunes au moment de la question.
+  const lecteur = new Audio();
+  lecteur.preload = "auto";
+  const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  function debloquerSon() {
+    try { lecteur.src = SILENCE; const p = lecteur.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    window.Effets.contexte();
+  }
+  const cacheExtraits = {};
+  function chercheExtrait(x) {
+    const cle = `${x.artiste}|${x.titre}`;
+    if (cacheExtraits[cle]) return cacheExtraits[cle];
+    const promesse = new Promise((ok, ko) => {
+      const nom = `cal_itunes_${Math.random().toString(36).slice(2)}`;
+      const s = document.createElement("script");
+      const fin = () => { delete window[nom]; s.remove(); };
+      const minuteur = setTimeout(() => { fin(); ko(new Error("délai")); }, 8000);
+      window[nom] = (r) => {
+        clearTimeout(minuteur); fin();
+        const res = (r && r.results) || [];
+        const norme = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const bon = res.find((t) => t.previewUrl && norme(t.artistName).includes(norme(x.artiste)) && norme(t.trackName).includes(norme(x.titre).slice(0, 8)))
+          || res.find((t) => t.previewUrl && norme(t.artistName).includes(norme(x.artiste))) || res.find((t) => t.previewUrl);
+        if (bon) ok(bon.previewUrl); else ko(new Error("introuvable"));
+      };
+      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(`${x.artiste} ${x.titre}`)}&media=music&entity=song&limit=10&country=FR&callback=${nom}`;
+      s.onerror = () => { clearTimeout(minuteur); fin(); ko(new Error("réseau")); };
+      document.head.appendChild(s);
+    });
+    cacheExtraits[cle] = promesse;
+    promesse.catch(() => { delete cacheExtraits[cle]; });
+    return promesse;
+  }
+  function extrait(x) {
+    let arrete = false;
+    chercheExtrait(x).then((url) => {
+      if (arrete) return;
+      lecteur.src = url;
+      const p = lecteur.play();
+      if (p && p.catch) p.catch(() => window.Effets.toast("Touche « Réécouter » pour lancer la musique."));
+    }).catch(() => { if (!arrete) window.Effets.toast("La musique ne se charge pas. Vérifie ta connexion, puis touche « Réécouter »."); });
+    return { duree: 30, arreter: () => { arrete = true; try { lecteur.pause(); } catch (e) {} } };
+  }
+
   // Coffre à code couleur : une lettre par couleur.
   const NOMS_COULEURS = { R: "rouge", V: "vert", B: "bleu", J: "jaune", O: "orange", P: "violet", W: "blanc", M: "marron" };
   const EMOJI_COULEURS = { R: "🔴", V: "🟢", B: "🔵", J: "🟡", O: "🟠", P: "🟣", W: "⚪", M: "🟤" };
@@ -169,11 +214,13 @@
     },
 
     // Chaque lettre remplacée par un symbole. Taper une lettre sous un symbole la recopie partout.
-    cryptogramme: (c, etat) => {
+    cryptogramme: (c, etat, outils) => {
       const cle = `crypto-${etat.numero}`;
-      const table = memoire[cle] || (memoire[cle] = { ...(c.donnees || {}) });
+      const table = memoire[cle] || (memoire[cle] = { ...(lireLocal(cle) || {}), ...(c.donnees || {}) });
       const champs = [];
+      const PONCTUATION = /^[’',.;:!?-]$/;
       const mots = (c.mots || []).map((mot) => el("div", { class: "crypto-mot" }, mot.map((sym) => {
+        if (PONCTUATION.test(sym)) return el("div", { class: "crypto-case ponctuation" }, el("span", { class: "sym", text: " " }), el("span", { class: "ponct", text: sym }));
         const fixe = c.donnees && c.donnees[sym];
         const inp = el("input", { maxlength: "1", autocapitalize: "characters", autocomplete: "off", value: table[sym] || "", readonly: fixe ? true : null, class: fixe ? "fixe" : null, "aria-label": `Lettre pour le symbole ${sym}` });
         inp.dataset.sym = sym;
@@ -182,11 +229,29 @@
         inp.addEventListener("input", () => {
           const l = inp.value.toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
           table[sym] = l;
+          ecrireLocal(cle, table);
           champs.forEach((x) => { if (x.dataset.sym === sym) x.value = l; });
         });
         return el("div", { class: "crypto-case" }, el("span", { class: "sym", text: sym }), inp);
       })));
-      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, el("div", { class: "crypto" }, mots)];
+      const parts = [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, el("div", { class: "crypto" }, mots)];
+      if (c.verifier && !etat.resolue) {
+        // Le message décodé part au serveur, lettre par lettre dans l'ordre.
+        const msg = message();
+        const bouton = el("button", { class: "btn plein", type: "button", text: "Vérifier mon message décodé" });
+        bouton.addEventListener("click", async () => {
+          const lettres = (c.mots || []).flat().filter((s) => !PONCTUATION.test(s)).map((s) => table[s] || "");
+          const manque = lettres.filter((l) => !l).length;
+          if (manque) { msg.className = "message erreur"; msg.textContent = `Il manque encore ${manque} lettre${manque > 1 ? "s" : ""}.`; return; }
+          bouton.disabled = true;
+          try { const r = await outils.repondre(lettres.join("")); if (!r.ok) erreurJeu(msg, r); }
+          catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
+          bouton.disabled = false;
+        });
+        parts.push(el("div", { style: "margin-top:14px" }, bouton), msg);
+      }
+      if (etat.resolue) parts.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "✓ Message décodé !" })));
+      return parts;
     },
 
     morse: (c) => {
@@ -396,20 +461,24 @@
         zone.replaceChildren(...parts);
       }
       function partie() {
-        const paires = c.cartes || [];
-        const jeu = hasard([...paires, ...paires]);
-        const cols = c.colonnes || 4;
+        const photos = (c.images || []).slice(0, c.max_photos || 10);
+        const avecPhotos = photos.length >= 4;
+        const paires = avecPhotos ? photos : (c.cartes || []);
+        const jeu = hasard([...paires.keys(), ...paires.keys()]);
+        const cols = avecPhotos ? 4 : (c.colonnes || 4);
         const affichage = el("p", { class: "chrono", text: "0 s" });
         let debut = null, minuteur = null, premiere = null, bloque = false, trouvees = 0;
         const grille = el("div", { class: "memory", style: `grid-template-columns:repeat(${cols},1fr)` });
-        const cartes = jeu.map((sym, i) => {
-          const b = el("button", { type: "button", class: "carte-memory", "aria-label": `Carte ${i + 1}` }, el("span", { class: "dos", text: "❄" }), el("span", { class: "face", text: sym }));
+        const cartes = jeu.map((k, i) => {
+          const face = avecPhotos ? el("span", { class: "face photo" }, el("img", { src: paires[k], alt: "" })) : el("span", { class: "face", text: paires[k] });
+          const b = el("button", { type: "button", class: `carte-memory${avecPhotos ? " carte-photo" : ""}`, "aria-label": `Carte ${i + 1}` }, el("span", { class: "dos", text: "❄" }), face);
+          b.dataset.k = k;
           b.addEventListener("click", () => {
             if (bloque || b.classList.contains("retournee")) return;
             if (!debut) { debut = performance.now(); minuteur = setInterval(() => (affichage.textContent = chrono((performance.now() - debut) / 1000)), 250); }
             b.classList.add("retournee");
             if (!premiere) { premiere = b; return; }
-            if (premiere.lastChild.textContent === sym) {
+            if (premiere.dataset.k === b.dataset.k) {
               premiere.classList.add("trouvee"); b.classList.add("trouvee"); premiere = null; trouvees++;
               window.Effets.vibre(15);
               if (trouvees === paires.length) {
@@ -451,6 +520,8 @@
       }
 
       const partie = lireLocal(cle) || { reponses: [], temps: [] };
+      // Les extraits sont cherchés dès le départ, pour que chaque chanson démarre sans attendre.
+      const precharger = () => questions.forEach((x) => { if (x.extrait) chercheExtrait(x.extrait).catch(() => {}); });
       function envoyer() {
         zone.replaceChildren(el("p", { class: "chargement", text: "Correction…" }));
         outils.score({ reponses: partie.reponses, temps: partie.temps }).catch((e) => { zone.replaceChildren(message(e.message, "erreur")); });
@@ -476,9 +547,10 @@
           if (ecoule >= duree) repondre("");
         }, 100);
         let ecoute = null;
-        const rejouer = q.melodie ? el("button", { class: "btn secondaire", type: "button", text: "🔁 Réécouter" }) : null;
+        const rejouer = q.melodie || q.extrait ? el("button", { class: "btn secondaire", type: "button", text: "🔁 Réécouter" }) : null;
         const jouer = () => {
           if (ecoute) ecoute.arreter();
+          if (q.extrait) { ecoute = extrait(q.extrait); return; }
           ecoute = window.Effets.melodie(q.melodie, q.tempo);
           if (!ecoute.duree) window.Effets.toast("Le son ne marche pas sur ce téléphone.");
         };
@@ -499,9 +571,10 @@
         // Partie commencée puis fermée : on reprend là où elle s'est arrêtée (la question en cours est perdue).
         const suivante = partie.reponses.length;
         zone.replaceChildren(el("p", { class: "consigne centre-texte", text: `Tu avais commencé : on reprend à la question ${Math.min(suivante + 1, questions.length)}.` }),
-          el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: "Continuer", onclick: () => question(suivante) })));
+          el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: "Continuer", onclick: () => { debloquerSon(); precharger(); question(suivante); } })));
       } else {
         zone.replaceChildren(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: "C’est parti !", onclick: () => {
+          debloquerSon(); precharger();
           partie.reponses = []; partie.temps = []; ecrireLocal(cle, partie); question(0);
         } })));
       }
@@ -534,7 +607,10 @@
           const tete = el("div", { class: "element-tete" },
             el("span", { class: "numero-element", text: `${i + 1}` }),
             e.grand ? el("span", { class: "grand-element", text: e.grand }) : null,
-            e.texte ? el("span", { class: "texte-element", text: e.texte }) : null);
+            e.texte ? el("span", { class: "texte-element", text: e.texte }) : null,
+            e.rebus ? el("span", { class: "rebus-illustre" }, e.rebus.map((m, j) => [
+              j ? el("span", { class: "plus", text: "+" }) : null,
+              m.img ? el("img", { src: m.img, alt: "", class: "rebus-img" }) : el("span", { class: "rebus-lettre", text: m.lettre || "" })])) : null);
           const img = e.image ? el("img", { src: e.image, alt: "", class: "image-element", onclick: () => zoom(e.image) }) : null;
           if (trouve) return el("div", { class: "element ok" }, tete, img, el("p", { class: "message succes", text: `✓ ${memoire[cle] || (etat.solution ? etat.solution[i] : "Trouvé !")}` }));
           if (etat.resolue) return el("div", { class: "element" }, tete, img, el("p", { class: "message", text: `Réponse : ${etat.solution ? etat.solution[i] : "?"}` }));
@@ -869,6 +945,7 @@
   function saisieIntegree(etat) {
     if (["liste", "essais", "score", "quiz", "defi"].includes(etat.type_score)) return true;
     if (etat.mecanique === "cadenas" || etat.mecanique === "sudoku") return true;
+    if (etat.mecanique === "cryptogramme" && (etat.contenu || {}).verifier) return true;
     if (etat.mecanique === "escape") {
       const e = ((etat.contenu || {}).etapes || [])[etat.etape || 0];
       return !!(e && e.mecanique === "cadenas");
@@ -882,6 +959,7 @@
     try {
       const motif = new RegExp(`-${numero}-(junior|expert)$`);
       for (const k of Object.keys(localStorage)) if (/^(quiz|sudoku|logique)-/.test(k) && motif.test(k)) localStorage.removeItem(k);
+      localStorage.removeItem(`crypto-${numero}`);
     } catch (e) {}
   }
 

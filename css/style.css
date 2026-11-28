@@ -714,6 +714,11 @@ button.puce { cursor: pointer; }
 .carte-memory.retournee .face { display: block; }
 .carte-memory.retournee .dos { display: none; }
 .carte-memory.trouvee { background: rgba(159, 224, 181, 0.85); transform: none; }
+.carte-memory.carte-photo { overflow: hidden; }
+.carte-memory.carte-photo.retournee .face.photo { display: block; width: 100%; height: 100%; }
+.carte-memory .face.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.carte-memory.carte-photo.trouvee { box-shadow: 0 0 0 3px var(--succes); }
+.carte-memory.carte-photo.trouvee img { opacity: 0.6; }
 
 /* Cryptogramme */
 .crypto { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; margin-top: 6px; }
@@ -735,6 +740,8 @@ button.puce { cursor: pointer; }
   border-radius: 4px 4px 0 0;
 }
 .crypto-case input.fixe { color: var(--or); border-bottom-color: var(--or-fonce); }
+.crypto-case.ponctuation { align-content: end; padding: 2px 0; }
+.crypto-case.ponctuation .ponct { height: 30px; display: flex; align-items: flex-end; font-weight: 900; font-size: 18px; color: var(--or-clair); }
 
 .alphabet-morse { font-family: ui-monospace, Menlo, monospace; font-size: 14px; word-spacing: 4px; line-height: 1.9; margin: 10px 0 0; }
 
@@ -763,6 +770,10 @@ button.puce { cursor: pointer; }
 .numero-element { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--or); color: var(--nuit-1); font-weight: 900; font-size: 14px; }
 .grand-element { font-size: clamp(24px, 7vw, 32px); line-height: 1.25; }
 .texte-element { font-size: 16px; }
+.rebus-illustre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rebus-img { width: clamp(52px, 16vw, 72px); height: auto; }
+.rebus-lettre { font-size: clamp(30px, 9vw, 40px); font-weight: 900; line-height: 1; color: var(--or-clair); }
+.rebus-illustre .plus { font-size: 22px; font-weight: 900; opacity: 0.75; }
 .image-element { border-radius: 8px; margin-bottom: 8px; max-height: 220px; object-fit: contain; }
 .element .message { margin: 6px 0 0; }
 
