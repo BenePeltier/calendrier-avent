@@ -440,7 +440,7 @@
           } else extra.push(blocIndices());
           parties.push(el("div", { class: "bloc" }, extra));
         } else if (t === "defi") {
-          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: "Défi relevé ? Envoie ta photo sur le groupe de la famille : l’organisatrice validera tes points ici." })));
+          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: (d.contenu && d.contenu.validation) || "Défi relevé ? Envoie ta photo sur le groupe de la famille : l’organisatrice validera tes points ici." })));
         }
       } else {
         const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -453,6 +453,8 @@
           el("div", { text: "points" }),
           d.lettre ? el("div", { class: "flocon-gagne" }, el("span", { class: "lettre-flocon", text: d.lettre }), el("span", { text: "Flocon gagné !" })) : null);
         parties.push(resultat);
+        // Une récompense cachée dans le jeu (par exemple un bon dans un coffre), révélée à la fin.
+        if (d.contenu && d.contenu.recompense) parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: d.contenu.recompense_titre || "🎁 Ta récompense" }), el("p", { class: "texte-jeu", text: d.contenu.recompense })));
         if (t === "score" && d.tentatives < d.tentatives_max) {
           const n = d.tentatives_max - d.tentatives;
           parties.push(el("p", { class: "consigne centre-texte", text: `Tu peux rejouer pour battre ton record : encore ${n} tentative${n > 1 ? "s" : ""}.` }));
