@@ -109,6 +109,31 @@
       i === 2 ? el("button", { type: "button", class: "touche large", "aria-label": "Effacer", text: "⌫", onclick: () => onTouche("EFFACER") }) : null)));
   }
 
+  // Coffre à code couleur : une lettre par couleur.
+  const NOMS_COULEURS = { R: "rouge", V: "vert", B: "bleu", J: "jaune", O: "orange", P: "violet", W: "blanc", M: "marron" };
+  const EMOJI_COULEURS = { R: "🔴", V: "🟢", B: "🔵", J: "🟡", O: "🟠", P: "🟣", W: "⚪", M: "🟤" };
+  const code = (texte) => String(texte || "").split("").map((l) => EMOJI_COULEURS[l] || l).join(" ");
+
+  // Image du taquin quand l'organisatrice n'a pas mis de photo : une nuit de Noël.
+  const IMAGE_TAQUIN = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d4a"/><stop offset="1" stop-color="#4161b5"/></linearGradient>
+<radialGradient id="lune" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#fff8d8"/><stop offset="1" stop-color="#f0d27a"/></radialGradient></defs>
+<rect width="400" height="400" fill="url(#ciel)"/>
+<circle cx="330" cy="70" r="40" fill="url(#lune)"/><circle cx="348" cy="58" r="34" fill="#13265a"/>
+<g fill="#fff8d8"><circle cx="40" cy="40" r="3"/><circle cx="95" cy="85" r="2"/><circle cx="150" cy="30" r="2.5"/><circle cx="260" cy="40" r="2"/><circle cx="285" cy="130" r="3"/><circle cx="60" cy="140" r="2.5"/><circle cx="370" cy="170" r="2"/><circle cx="25" cy="210" r="2"/><circle cx="120" cy="190" r="2"/></g>
+<path d="M0 290 Q90 262 200 285 T400 280 V400 H0Z" fill="#eaf1ff"/>
+<path d="M0 330 Q120 310 230 335 T400 325 V400 H0Z" fill="#cfdcf7"/>
+<rect x="186" y="318" width="28" height="34" fill="#7a4a24"/>
+<polygon points="200,78 150,160 172,160 128,232 160,232 108,322 292,322 240,232 272,232 228,160 250,160" fill="#1d7a41" stroke="#0f5a2d" stroke-width="3"/>
+<polygon points="200,46 208,68 232,68 213,82 220,105 200,91 180,105 187,82 168,68 192,68" fill="#ffd34d" stroke="#e0a800" stroke-width="2"/>
+<path d="M160 168 Q200 190 240 168 M140 244 Q200 270 262 244" stroke="#f3e3a1" stroke-width="5" fill="none"/>
+<g><circle cx="182" cy="140" r="8" fill="#e23b3b"/><circle cx="222" cy="190" r="9" fill="#3b7be2"/><circle cx="168" cy="210" r="8" fill="#f2c230"/><circle cx="240" cy="280" r="10" fill="#e23b3b"/><circle cx="150" cy="292" r="9" fill="#b04fd8"/><circle cx="205" cy="250" r="8" fill="#f28c30"/><circle cx="262" cy="214" r="7" fill="#f2c230"/></g>
+<g><circle cx="62" cy="318" r="36" fill="#fff"/><circle cx="62" cy="262" r="25" fill="#fff"/><rect x="44" y="222" width="36" height="20" fill="#222"/><rect x="36" y="238" width="52" height="6" fill="#222"/><circle cx="54" cy="258" r="3" fill="#222"/><circle cx="70" cy="258" r="3" fill="#222"/><polygon points="62,265 86,270 62,272" fill="#f28c30"/><path d="M40 284 Q62 296 84 284" stroke="#e23b3b" stroke-width="8" fill="none"/><circle cx="62" cy="310" r="4" fill="#222"/><circle cx="62" cy="330" r="4" fill="#222"/></g>
+<g><rect x="296" y="300" width="46" height="40" rx="3" fill="#e23b3b"/><rect x="315" y="300" width="8" height="40" fill="#ffd34d"/><rect x="296" y="315" width="46" height="8" fill="#ffd34d"/>
+<rect x="346" y="318" width="38" height="30" rx="3" fill="#3b7be2"/><rect x="361" y="318" width="7" height="30" fill="#fff"/><rect x="346" y="329" width="38" height="7" fill="#fff"/></g>
+<text x="200" y="385" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#b3202a">JOYEUX NOËL</text>
+</svg>`);
+
   const jeux = {
     texte: (c) => base(c),
     finale: (c) => base(c),
@@ -438,6 +463,7 @@
         const repondre = (val) => {
           if (fait) return; fait = true;
           clearInterval(tic);
+          if (ecoute) ecoute.arreter();
           partie.reponses[i] = val;
           partie.temps[i] = Math.min(duree, Math.round((performance.now() - t0) / 100) / 10);
           ecrireLocal(cle, partie);
@@ -448,6 +474,14 @@
           barre.firstChild.style.width = `${Math.max(0, 100 - (ecoule / duree) * 100)}%`;
           if (ecoule >= duree) repondre("");
         }, 100);
+        let ecoute = null;
+        const rejouer = q.melodie ? el("button", { class: "btn secondaire", type: "button", text: "🔁 Réécouter" }) : null;
+        const jouer = () => {
+          if (ecoute) ecoute.arreter();
+          ecoute = window.Effets.melodie(q.melodie, q.tempo);
+          if (!ecoute.duree) window.Effets.toast("Le son ne marche pas sur ce téléphone.");
+        };
+        if (rejouer) { rejouer.addEventListener("click", jouer); setTimeout(jouer, 150); }
         let reponse;
         if (q.choix && q.choix.length) {
           reponse = el("div", { class: "quiz-choix" }, q.choix.map((ch) => el("button", { type: "button", text: ch, onclick: (e) => { e.currentTarget.classList.add("choisie"); repondre(ch); } })));
@@ -458,7 +492,7 @@
           setTimeout(() => champ.focus(), 50);
         }
         zone.replaceChildren(el("p", { class: "compteur-quiz", text: `Question ${i + 1} / ${questions.length}` }), barre,
-          el("div", { class: "quiz-question" }, el("div", { class: "q", text: q.q }), reponse));
+          el("div", { class: "quiz-question" }, el("div", { class: "q", text: q.q }), rejouer ? el("div", { class: "rangee centre", style: "margin:10px 0" }, rejouer) : null, reponse));
       }
       if (partie.reponses.length) {
         // Partie commencée puis fermée : on reprend là où elle s'est arrêtée (la question en cours est perdue).
@@ -521,12 +555,319 @@
           return el("div", { class: "element" }, tete, img, el("div", { class: "ligne-reponse" }, champ, bouton), msg);
         }))];
     },
+    // ------------------------------------------------------------ jeux 8 à 14
+
+    // Enquête : des indices à barrer et des grilles à cocher (✗ puis ✓). La réponse s'écrit en bas.
+    grille_logique: (c, etat) => {
+      const personnes = c.personnes || [];
+      const attributs = c.attributs || [];
+      const cle = `logique-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}-${etat.niveau}`;
+      const zone = el("div");
+      const symbole = (v) => (v === 1 ? "✗" : v === 2 ? "✓" : "");
+      function dessine() {
+        const marques = lireLocal(cle) || { cases: {}, barres: [] };
+        const sauver = () => ecrireLocal(cle, marques);
+        const indices = el("ol", { class: "indices-enquete" }, (c.enquete || []).map((t, i) => {
+          const li = el("li", { class: marques.barres.includes(i) ? "barre" : null, text: t });
+          li.addEventListener("click", () => {
+            const k = marques.barres.indexOf(i);
+            if (k >= 0) marques.barres.splice(k, 1); else marques.barres.push(i);
+            li.classList.toggle("barre");
+            sauver();
+          });
+          return li;
+        }));
+        const grilles = attributs.map((a, ia) => {
+          const boutons = {};
+          const poser = (k, v) => { marques.cases[k] = v; boutons[k].className = `marque m${v}`; boutons[k].textContent = symbole(v); };
+          const table = el("table", { class: "grille-enquete" },
+            el("thead", {}, el("tr", {}, el("th", {}), a.valeurs.map((v) => el("th", { scope: "col" }, el("span", { text: v }))))),
+            el("tbody", {}, personnes.map((p, ip) => el("tr", {}, el("th", { scope: "row", text: p }), a.valeurs.map((v, iv) => {
+              const k = `${ia}-${ip}-${iv}`;
+              const b = el("button", { type: "button", class: `marque m${marques.cases[k] || 0}`, "aria-label": `${p} et ${v}`, text: symbole(marques.cases[k]) });
+              boutons[k] = b;
+              b.addEventListener("click", () => {
+                const nv = ((marques.cases[k] || 0) + 1) % 3;
+                poser(k, nv);
+                if (nv === 2) {
+                  // Un ✓ exclut le reste de sa ligne et de sa colonne.
+                  personnes.forEach((_, jp) => { const k2 = `${ia}-${jp}-${iv}`; if (jp !== ip && !marques.cases[k2]) poser(k2, 1); });
+                  a.valeurs.forEach((_, jv) => { const k2 = `${ia}-${ip}-${jv}`; if (jv !== iv && !marques.cases[k2]) poser(k2, 1); });
+                }
+                sauver();
+              });
+              return el("td", {}, b);
+            })))));
+          return el("div", { class: "bloc-enquete" }, el("p", { class: "etiquette-bloc", text: a.nom }), el("div", { class: "defile" }, table));
+        });
+        const effacer = el("button", { class: "btn secondaire", type: "button", text: "Effacer mes croix", onclick: () => {
+          if (!confirm("Effacer toutes tes croix et tes indices barrés ?")) return;
+          ecrireLocal(cle, null); dessine();
+        } });
+        zone.replaceChildren(
+          el("p", { class: "etiquette-bloc", style: "margin-top:14px", text: "Les indices" }), indices,
+          el("p", { class: "consigne", style: "margin-top:14px", text: "Touche une case une fois pour ✗ (impossible), deux fois pour ✓ (c’est ça), trois fois pour l’effacer. Touche un indice pour le barrer." }),
+          ...grilles, el("div", { class: "rangee centre", style: "margin-top:10px" }, effacer));
+      }
+      dessine();
+      return [c.texte ? el("p", { class: "texte-jeu", text: c.texte }) : null, zone,
+        c.question ? el("p", { class: "grand-texte", style: "font-size:1.3rem;margin-top:14px", text: c.question }) : null];
+    },
+
+    // Simon : répète la suite des clochettes, qui s'allonge d'une note à chaque tour.
+    simon: (c, etat, outils) => {
+      const n = c.cloches || 4;
+      const freqs = n <= 4 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} clochette${Number(etat.meilleur) > 1 ? "s" : ""} retenue${Number(etat.meilleur) > 1 ? "s" : ""}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const suite = [];
+        let pos = 0, ecoute = false;
+        const info = el("p", { class: "chrono", text: "Écoute bien…" });
+        const cloches = Array.from({ length: n }, (_, i) => el("button", { type: "button", class: `cloche-simon k${i}`, "aria-label": `Clochette ${i + 1}`, text: "🔔" }));
+        const allume = (i, ms) => {
+          cloches[i].classList.add("allumee");
+          window.Effets.clochette(freqs[i], ms / 1000 + 0.25);
+          setTimeout(() => cloches[i].classList.remove("allumee"), ms);
+        };
+        const vitesse = () => Math.max(280, (c.vitesse || 600) - suite.length * 20);
+        function tour() {
+          suite.push(Math.floor(Math.random() * n));
+          pos = 0; ecoute = false;
+          info.textContent = `Écoute… ${suite.length} clochette${suite.length > 1 ? "s" : ""}`;
+          const ms = vitesse();
+          suite.forEach((k, j) => setTimeout(() => allume(k, ms * 0.7), 700 + j * ms));
+          setTimeout(() => { ecoute = true; info.textContent = "À toi !"; }, 700 + suite.length * ms);
+        }
+        function fin() {
+          ecoute = false;
+          const score = suite.length - 1;
+          window.Effets.erreur(); window.Effets.vibre([60, 40, 60]);
+          info.textContent = `Raté ! Tu as retenu ${score} clochette${score > 1 ? "s" : ""}.`;
+          setTimeout(() => outils.score({ valeur: score }).catch((e) => window.Effets.toast(e.message)), 1400);
+        }
+        cloches.forEach((b, i) => b.addEventListener("click", () => {
+          if (!ecoute) return;
+          allume(i, 230);
+          if (i !== suite[pos]) { fin(); return; }
+          pos++;
+          if (pos === suite.length) { ecoute = false; window.Effets.vibre(15); info.textContent = "Bravo ! Une de plus…"; setTimeout(tour, 900); }
+        }));
+        zone.replaceChildren(info, el("div", { class: `simon simon-${n}` }, cloches));
+        tour();
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Sudoku : la grille complète part au serveur, qui la compare à la solution.
+    sudoku: (c, etat, outils) => {
+      const n = c.taille || 9;
+      const [br, bc] = c.blocs || [3, 3];
+      const depart = (c.grille || "").split("");
+      const cle = `sudoku-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}-${etat.niveau}`;
+      const lu = lireLocal(cle);
+      const saisie = depart.map((x, i) => (x !== "." ? x : (lu && lu[i]) || ""));
+      let choisie = null;
+      const cases = depart.map((x, i) => {
+        const r = Math.floor(i / n), k = i % n;
+        const cls = ["sudoku-case", x !== "." ? "donnee" : "", (k + 1) % bc === 0 && k < n - 1 ? "bord-d" : "", (r + 1) % br === 0 && r < n - 1 ? "bord-b" : ""].join(" ");
+        const b = el("button", { type: "button", class: cls, "aria-label": `Ligne ${r + 1}, colonne ${k + 1}` });
+        b.addEventListener("click", () => { choisie = x === "." && !etat.resolue ? i : null; maj(saisie[i]); });
+        return b;
+      });
+      function groupes() {
+        const g = [];
+        for (let r = 0; r < n; r++) g.push(Array.from({ length: n }, (_, k) => r * n + k));
+        for (let k = 0; k < n; k++) g.push(Array.from({ length: n }, (_, r) => r * n + k));
+        for (let R = 0; R < n; R += br) for (let K = 0; K < n; K += bc) {
+          const b = [];
+          for (let r = R; r < R + br; r++) for (let k = K; k < K + bc; k++) b.push(r * n + k);
+          g.push(b);
+        }
+        return g;
+      }
+      const GROUPES = groupes();
+      function maj(surbrillance) {
+        const conflits = new Set();
+        for (const g of GROUPES) {
+          const vus = {};
+          for (const i of g) if (saisie[i]) (vus[saisie[i]] = vus[saisie[i]] || []).push(i);
+          for (const v in vus) if (vus[v].length > 1) vus[v].forEach((i) => conflits.add(i));
+        }
+        const v = surbrillance || (choisie !== null ? saisie[choisie] : "");
+        cases.forEach((b, i) => {
+          b.textContent = saisie[i] || "";
+          b.classList.toggle("choisie", i === choisie);
+          b.classList.toggle("conflit", conflits.has(i) && depart[i] === ".");
+          b.classList.toggle("meme", !!v && saisie[i] === v && i !== choisie);
+        });
+      }
+      const grille = el("div", { class: `sudoku s${n}`, style: `grid-template-columns:repeat(${n},1fr)` }, cases);
+      maj();
+      const consigne = c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null;
+      if (etat.resolue) return [consigne, grille, el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "✓ Grille parfaite !" }))];
+      const ecrire = (t) => {
+        if (choisie === null) { window.Effets.toast("Touche d’abord une case vide de la grille."); return; }
+        saisie[choisie] = t;
+        ecrireLocal(cle, saisie);
+        maj();
+      };
+      const pave = el("div", { class: "pave-sudoku", style: `grid-template-columns:repeat(${n <= 6 ? n + 1 : 5},1fr)` },
+        Array.from({ length: n }, (_, j) => el("button", { type: "button", class: "touche", text: String(j + 1), onclick: () => ecrire(String(j + 1)) })),
+        el("button", { type: "button", class: "touche", "aria-label": "Effacer la case", text: "⌫", onclick: () => ecrire("") }));
+      const msg = message();
+      const verifier = el("button", { class: "btn plein", type: "button", text: "Vérifier ma grille" });
+      verifier.addEventListener("click", async () => {
+        const vides = saisie.filter((x) => !x).length;
+        if (vides) { msg.className = "message erreur"; msg.textContent = `Il reste ${vides} case${vides > 1 ? "s" : ""} vide${vides > 1 ? "s" : ""}.`; return; }
+        verifier.disabled = true;
+        try {
+          const r = await outils.repondre(saisie.join(""));
+          if (!r.ok) erreurJeu(msg, r);
+        } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
+        verifier.disabled = false;
+      });
+      return [consigne, grille, pave, el("p", { class: "consigne centre-texte", style: "font-size:.9rem", text: "Les chiffres en double sur une ligne, une colonne ou un bloc s’affichent en rouge." }), verifier, msg];
+    },
+
+    // Taquin : fais glisser les morceaux pour reformer l'image. Le nombre de coups compte (moins, c'est mieux).
+    taquin: (c, etat, outils) => {
+      const n = c.taille || 3;
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const source = (c.images && c.images[0]) || IMAGE_TAQUIN;
+      const voisines = (i) => {
+        const r = Math.floor(i / n), k = i % n, v = [];
+        if (r > 0) v.push(i - n); if (r < n - 1) v.push(i + n); if (k > 0) v.push(i - 1); if (k < n - 1) v.push(i + 1);
+        return v;
+      };
+      async function carree(src) {
+        if (src.startsWith("data:image/svg")) return src;
+        try {
+          const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+          const cote = Math.min(img.naturalWidth, img.naturalHeight);
+          const cv = document.createElement("canvas");
+          cv.width = cv.height = Math.min(cote, 900);
+          cv.getContext("2d").drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, cv.width, cv.height);
+          return cv.toDataURL("image/jpeg", 0.85);
+        } catch (e) { return src; }
+      }
+      function accueil() {
+        const parts = [el("img", { class: "taquin-modele", src: source, alt: "L’image à reconstituer" })];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton meilleur score : ${Number(etat.meilleur)} coups` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Mélanger et commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      async function partie() {
+        zone.replaceChildren(el("p", { class: "chargement", text: "Je mélange…" }));
+        const img = await carree(source);
+        const pos = Array.from({ length: n * n }, (_, i) => i); // pos[place] = morceau ; le dernier morceau est le trou
+        let trou = n * n - 1, avant = -1;
+        do {
+          for (let k = 0; k < (c.melange || n * n * 8); k++) {
+            const v = voisines(trou).filter((x) => x !== avant);
+            const x = v[Math.floor(Math.random() * v.length)];
+            [pos[trou], pos[x]] = [pos[x], pos[trou]];
+            avant = trou; trou = x;
+          }
+        } while (pos.every((m, i) => m === i));
+        let coups = 0, fini = false;
+        const info = el("p", { class: "chrono", text: "0 coup" });
+        const plateau = el("div", { class: "taquin", style: `--n:${n}` });
+        const morceaux = {};
+        for (let m = 0; m < n * n - 1; m++) {
+          const x = m % n, y = Math.floor(m / n);
+          const b = el("button", { type: "button", class: "morceau", "aria-label": `Morceau ${m + 1}`,
+            style: `background-image:url("${img}");background-position:${(x / (n - 1)) * 100}% ${(y / (n - 1)) * 100}%` },
+            c.numeros ? el("span", { class: "num", text: m + 1 }) : null);
+          b.addEventListener("click", () => bouger(m));
+          morceaux[m] = b;
+          plateau.append(b);
+        }
+        function placer() {
+          pos.forEach((m, i) => { if (morceaux[m]) { morceaux[m].style.left = `${((i % n) * 100) / n}%`; morceaux[m].style.top = `${(Math.floor(i / n) * 100) / n}%`; } });
+        }
+        function bouger(m) {
+          if (fini) return;
+          const i = pos.indexOf(m);
+          const ri = Math.floor(i / n), ki = i % n, rt = Math.floor(trou / n), kt = trou % n;
+          if (ri !== rt && ki !== kt) { window.Effets.vibre(20); return; }
+          // Toute la rangée glisse vers le trou (chaque morceau déplacé compte pour un coup).
+          const pas = ri === rt ? (ki > kt ? 1 : -1) : (ri > rt ? n : -n);
+          while (trou !== i) { const s = trou + pas; [pos[trou], pos[s]] = [pos[s], pos[trou]]; trou = s; coups++; }
+          info.textContent = `${coups} coup${coups > 1 ? "s" : ""}`;
+          placer();
+          if (pos.every((x, k) => x === k)) {
+            fini = true;
+            plateau.append(el("div", { class: "taquin-complet", style: `background-image:url("${img}")` }));
+            info.textContent = `Image reformée en ${coups} coups !`;
+            setTimeout(() => outils.score({ valeur: coups }).catch((e) => window.Effets.toast(e.message)), 1300);
+          }
+        }
+        placer();
+        zone.replaceChildren(info, plateau);
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Coffre à code couleur : le serveur compte les pions bien placés et mal placés.
+    mastermind: (c, etat, outils) => {
+      const n = c.longueur || 4, max = c.essais_max || 10;
+      const palette = (c.couleurs || "RVBJOP").split("");
+      const essais = etat.essais || [];
+      const fini = etat.resolue;
+      const saisie = [];
+      let occupe = false;
+      const msg = message();
+      const lignes = el("div", { class: "mm-lignes" });
+      const pion = (l, attrs) => el(attrs && attrs.onclick ? "button" : "span", { class: `mm-pion p${l}`, title: NOMS_COULEURS[l] || l, "aria-label": NOMS_COULEURS[l] || l, type: attrs && attrs.onclick ? "button" : null, ...(attrs || {}) });
+      function dessine() {
+        const rangs = essais.map((e, i) => el("div", { class: "mm-ligne" },
+          el("span", { class: "mm-num", text: i + 1 }),
+          el("div", { class: "mm-pions" }, e.essai.split("").map((l) => pion(l))),
+          el("div", { class: "mm-retour", "aria-label": `${e.bien} bien placé${e.bien > 1 ? "s" : ""}, ${e.mal} mal placé${e.mal > 1 ? "s" : ""}` },
+            Array.from({ length: e.bien }, () => el("span", { class: "mm-bien" })), Array.from({ length: e.mal }, () => el("span", { class: "mm-mal" })))));
+        if (!fini) rangs.push(el("div", { class: "mm-ligne courante" },
+          el("span", { class: "mm-num", text: essais.length + 1 }),
+          el("div", { class: "mm-pions" }, Array.from({ length: n }, (_, k) => saisie[k]
+            ? pion(saisie[k], { onclick: () => { saisie.splice(k, 1); dessine(); }, "aria-label": `Retirer ${NOMS_COULEURS[saisie[k]] || saisie[k]}` })
+            : el("span", { class: "mm-pion vide" })))));
+        lignes.replaceChildren(...rangs);
+      }
+      async function essayer() {
+        if (occupe) return;
+        if (saisie.length < n) { msg.className = "message erreur"; msg.textContent = `Il faut ${n} couleurs.`; return; }
+        occupe = true;
+        try { await outils.essai(saisie.join("")); } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; occupe = false; }
+      }
+      dessine();
+      const reste = max - essais.length;
+      return [
+        c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
+        el("p", { class: "legende-mot" }, el("span", { class: "leg" }, el("span", { class: "mm-bien" }), " bonne couleur bien placée"), el("span", { class: "leg" }, el("span", { class: "mm-mal" }), " bonne couleur mal placée")),
+        lignes,
+        fini ? null : el("p", { class: "consigne centre-texte", text: `${reste} essai${reste > 1 ? "s" : ""} restant${reste > 1 ? "s" : ""}` }),
+        msg,
+        fini ? null : el("div", { class: "mm-palette" }, palette.map((l) => pion(l, { onclick: () => { if (saisie.length < n) { saisie.push(l); msg.textContent = ""; dessine(); } } }))),
+        fini ? null : el("div", { class: "rangee centre" },
+          el("button", { class: "btn secondaire", type: "button", text: "Effacer", onclick: () => { saisie.length = 0; dessine(); } }),
+          el("button", { class: "btn", type: "button", text: "Essayer ce code", onclick: essayer })),
+      ];
+    },
   };
 
   // Les jeux qui ont leur propre façon de répondre (pas de champ « Ta réponse » en bas).
   function saisieIntegree(etat) {
     if (["liste", "essais", "score", "quiz", "defi"].includes(etat.type_score)) return true;
-    if (etat.mecanique === "cadenas") return true;
+    if (etat.mecanique === "cadenas" || etat.mecanique === "sudoku") return true;
     if (etat.mecanique === "escape") {
       const e = ((etat.contenu || {}).etapes || [])[etat.etape || 0];
       return !!(e && e.mecanique === "cadenas");
@@ -549,5 +890,5 @@
     conteneur.replaceChildren(...[f(c, etat, outils || {})].flat(3).filter(Boolean));
   }
 
-  window.Jeux = { rendre, el, saisieIntegree, oublier, mecaniques: Object.keys(jeux) };
+  window.Jeux = { rendre, el, saisieIntegree, oublier, code, mecaniques: Object.keys(jeux) };
 })();

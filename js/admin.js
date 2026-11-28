@@ -20,6 +20,7 @@
     cesar: "Code César", cryptogramme: "Cryptogramme (symboles)", rebus: "Rébus", anagramme: "Anagramme", morse: "Morse", miroir: "Texte miroir",
     acrostiche: "Mots croisés express", logique: "Panneaux logiques", photos: "Photo(s)", photos_ordre: "Photos à remettre dans l’ordre",
     cadenas: "Cadenas à code", motsmeles: "Mots mêlés", puzzle: "Puzzle photo", audio: "Sons", t9: "Vieux téléphone", finale: "Grande finale",
+    grille_logique: "Enquête (grille logique)", simon: "Simon des clochettes", sudoku: "Sudoku", taquin: "Taquin (photo à reformer)",
   };
   const TYPES = { enigme: "Énigme (une réponse)", liste: "Liste (plusieurs réponses)", essais: "Essais corrigés", score: "Jeu à score", quiz: "Quiz", defi: "Défi validé à la main" };
   const NIVEAUX = { junior: "Junior", expert: "Expert" };

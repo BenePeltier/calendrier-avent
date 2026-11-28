@@ -187,16 +187,34 @@
     const n = DEMI_TONS[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) - 4) * 12;
     return 440 * Math.pow(2, n / 12);
   }
+  // Renvoie { duree, arreter } : arreter() coupe la mélodie en cours (question suivante, réécoute).
   function melodie(notes, bpm) {
-    const a = contexte(); if (!a || !notes) return 0;
+    const a = contexte();
+    if (!a || !notes) return { duree: 0, arreter: () => {} };
+    const bus = a.createGain();
+    bus.gain.value = 1;
+    bus.connect(a.destination);
     const temps = 60 / (bpm || 120);
-    let t = 0.05;
+    const debut = a.currentTime + 0.05;
+    let t = 0;
+    const joue = (f, quand, duree, volume, type) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, debut + quand);
+      g.gain.linearRampToValueAtTime(volume, debut + quand + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, debut + quand + duree);
+      o.connect(g); g.connect(bus);
+      o.start(debut + quand); o.stop(debut + quand + duree + 0.05);
+    };
     for (const [nom, duree] of notes) {
       const f = frequence(nom);
-      if (f) { note(f, t, Math.max(0.18, duree * temps * 0.95), 0.16, "triangle"); note(f * 2, t, Math.max(0.1, duree * temps * 0.5), 0.03, "sine"); }
+      if (f) {
+        joue(f, t, Math.max(0.2, duree * temps * 0.95), 0.18, "triangle");
+        joue(f * 2, t, Math.max(0.12, duree * temps * 0.5), 0.035, "sine");
+      }
       t += duree * temps;
     }
-    return t;
+    return { duree: t, arreter: () => { try { bus.disconnect(); } catch (e) {} } };
   }
   function vibre(motif) {
     try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) {}
