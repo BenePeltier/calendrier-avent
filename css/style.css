@@ -224,7 +224,7 @@ img { max-width: 100%; display: block; }
 }
 
 .case.ouverte .porte { transform: rotateY(-38deg); }
-.case.trouvee .porte { transform: rotateY(-112deg); }
+.case.terminee .porte { transform: rotateY(-112deg); }
 .case.anim-ouverture .porte { transform: rotateY(-112deg); }
 
 .case.secoue { animation: secoue 0.45s ease; }
@@ -640,3 +640,171 @@ img { max-width: 100%; display: block; }
   .case .porte, .voile, .fenetre { transition: none; }
   .case.disponible .porte { animation: none; }
 }
+
+/* ------------------------------------------------------------ version 2 : points, flocons, nouveaux jeux */
+
+.centre-texte { text-align: center; }
+button.puce { cursor: pointer; }
+
+.case .interieur { grid-template-rows: auto auto; align-content: center; gap: 2px; }
+.flocon-case {
+  font-family: var(--police-titre);
+  font-size: clamp(20px, 6vw, 28px);
+  line-height: 1;
+  color: var(--nuit-1);
+}
+.case.grande .flocon-case { font-size: clamp(34px, 10vw, 48px); }
+.points-case { font-size: 11px; font-weight: 900; letter-spacing: 0.02em; }
+
+.zone-jeu { overflow-wrap: anywhere; }
+
+/* Mot gelé */
+.legende-mot { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; font-size: 13px; color: var(--texte-doux); margin: 6px 0 10px; }
+.pastille { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; }
+.pastille.bonne, .mot-case.bonne, .touche.bonne { background: var(--or); color: var(--nuit-1); border-color: var(--or); }
+.pastille.ailleurs, .mot-case.ailleurs, .touche.ailleurs { background: #5aa9e6; color: var(--nuit-1); border-color: #5aa9e6; }
+.pastille.absente, .mot-case.absente, .touche.absente { background: #3a4266; color: #9aa0bf; border-color: #3a4266; }
+.mot-grille { display: grid; gap: 5px; margin: 0 auto; max-width: calc(var(--n) * 44px); }
+.mot-ligne { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
+.mot-case {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  font-weight: 900;
+  font-size: clamp(18px, 5.5vw, 24px);
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.04);
+}
+.mot-case.tapee { border-color: var(--or-clair); }
+.clavier { display: grid; gap: 6px; margin-top: 12px; }
+.clavier-rang { display: flex; gap: 4px; justify-content: center; }
+.touche {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 44px;
+  height: 46px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 0;
+}
+.touche.large { flex: 1.6 1 0; max-width: 72px; font-size: 13px; }
+
+/* Memory */
+.chrono { text-align: center; font-weight: 900; font-size: 20px; color: var(--or-clair); margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.memory { display: grid; gap: 8px; }
+.carte-memory {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1px solid var(--carte-bord);
+  background: linear-gradient(145deg, #93283a, var(--bordeaux));
+  font-size: clamp(24px, 8vw, 34px);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.carte-memory .face { display: none; }
+.carte-memory .dos { color: var(--or); opacity: 0.7; font-size: 0.7em; }
+.carte-memory.retournee { background: var(--creme); transform: scale(1.03); }
+.carte-memory.retournee .face { display: block; }
+.carte-memory.retournee .dos { display: none; }
+.carte-memory.trouvee { background: rgba(159, 224, 181, 0.85); transform: none; }
+
+/* Cryptogramme */
+.crypto { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; margin-top: 6px; }
+.crypto-mot { display: flex; gap: 3px; }
+.crypto-case { display: grid; justify-items: center; gap: 2px; border-radius: 6px; padding: 2px 1px; }
+.crypto-case.meme { background: rgba(232, 196, 112, 0.18); }
+.crypto-case .sym { font-size: 17px; line-height: 1.2; min-height: 21px; }
+.crypto-case input {
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  text-align: center;
+  font-weight: 900;
+  font-size: 16px;
+  text-transform: uppercase;
+  border: none;
+  border-bottom: 2px solid var(--or);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px 4px 0 0;
+}
+.crypto-case input.fixe { color: var(--or); border-bottom-color: var(--or-fonce); }
+
+.alphabet-morse { font-family: ui-monospace, Menlo, monospace; font-size: 14px; word-spacing: 4px; line-height: 1.9; margin: 10px 0 0; }
+
+/* Quiz chrono */
+.compteur-quiz { text-align: center; font-weight: 800; color: var(--or); margin: 0 0 6px; }
+.barre-temps { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-bottom: 14px; }
+.barre-temps .remplissage { height: 100%; width: 100%; background: linear-gradient(90deg, var(--erreur), var(--or)); transition: width 0.1s linear; }
+.correction { display: grid; gap: 8px; }
+.ligne-correction { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; font-size: 15px; }
+.ligne-correction .marque { font-weight: 900; font-size: 18px; }
+.ligne-correction.ok .marque { color: var(--succes); }
+.ligne-correction.ko .marque { color: var(--erreur); }
+.ligne-correction .bonne { color: var(--or-clair); font-weight: 700; }
+
+/* Escape game */
+.etape-faite, .etape-courante { border-left: 3px solid var(--or-fonce); padding: 4px 0 4px 12px; margin: 12px 0; }
+.etape-faite { opacity: 0.85; border-left-color: var(--succes); }
+.titre-etape { font-weight: 900; color: var(--or-clair); margin-bottom: 4px; }
+.etape-courante .texte-jeu { white-space: pre-line; font-size: 20px; text-align: center; }
+
+/* Listes (rébus, devinettes…) */
+.liste-jeu { display: grid; gap: 12px; }
+.element { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); }
+.element.ok { border-color: rgba(159, 224, 181, 0.45); }
+.element-tete { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.numero-element { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--or); color: var(--nuit-1); font-weight: 900; font-size: 14px; }
+.grand-element { font-size: clamp(24px, 7vw, 32px); line-height: 1.25; }
+.texte-element { font-size: 16px; }
+.image-element { border-radius: 8px; margin-bottom: 8px; max-height: 220px; object-fit: contain; }
+.element .message { margin: 6px 0 0; }
+
+/* Résultat d'une case */
+.resultat { text-align: center; }
+.points-gagnes { font-family: var(--police-titre); font-size: 44px; color: var(--or); line-height: 1.1; }
+.flocon-gagne { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; font-weight: 800; }
+.lettre-flocon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #dbe9ff 60%, #a9c4f2 100%);
+  color: var(--nuit-1);
+  font-family: var(--police-titre);
+  font-size: 22px;
+  box-shadow: 0 0 18px rgba(219, 233, 255, 0.7);
+}
+
+/* Panneau du score */
+.grand-score { font-family: var(--police-titre); font-size: 52px; color: var(--or); line-height: 1.1; }
+.jauge { position: relative; height: 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); margin: 18px 4px 0; }
+.jauge-remplie { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--or-fonce), var(--or-clair)); }
+.jauge-palier { position: absolute; top: -4px; width: 3px; height: 22px; margin-left: -1px; background: var(--texte-doux); border-radius: 2px; }
+.jauge-palier.atteint { background: var(--succes); }
+.jauge-nom { position: absolute; top: 26px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--texte-doux); }
+.jauge-palier:last-child .jauge-nom { transform: translateX(-85%); }
+.etiquette-bloc { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--or); }
+.classement { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: rang; }
+.classement li { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); counter-increment: rang; }
+.classement li::before { content: counter(rang) "."; color: var(--or); font-weight: 900; margin-right: 8px; }
+.classement li span { flex: 1; }
+.classement li.moi { outline: 1px solid var(--carte-bord); }
+.flocons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.flocon { display: grid; justify-items: center; gap: 2px; opacity: 0.45; }
+.flocon.gagne { opacity: 1; }
+.flocon .lettre-flocon { width: 36px; height: 36px; font-size: 18px; }
+.flocon:not(.gagne) .lettre-flocon { background: rgba(255, 255, 255, 0.1); color: var(--texte-doux); box-shadow: none; font-family: var(--police-texte); }
+.jour-flocon { font-size: 11px; color: var(--texte-doux); }
+.regles { margin: 0; padding-left: 20px; font-size: 15px; color: var(--texte-doux); }
+.legende-paliers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.legende-paliers .palier { font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: var(--texte-doux); }
+.legende-paliers .palier.atteint { background: rgba(159, 224, 181, 0.18); color: var(--succes); }
+.case .etincelle { font-size: 20px; }

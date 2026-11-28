@@ -1,4 +1,4 @@
-// Écran des joueuses : calendrier, ouverture magique des cases, jeu, indice du jour, trésor.
+// Écran des joueuses : calendrier, ouverture magique des cases, jeu du jour, points et flocons.
 (function () {
   const { rpc, slugDepuisUrl } = window.CalAPI;
   const E = window.Effets;
@@ -6,7 +6,7 @@
 
   const contenu = document.getElementById("contenu");
   const bandeau = document.getElementById("bandeau");
-  const puceEtoiles = document.getElementById("puce-etoiles");
+  const puceScore = document.getElementById("puce-etoiles");
   const btnJoueuse = document.getElementById("btn-joueuse");
   const btnSon = document.getElementById("btn-son");
 
@@ -24,12 +24,13 @@
 
   const fmtDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
   const fmtHeure = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Paris" });
+  const fmtNombre = new Intl.NumberFormat("fr-FR");
   function quand(iso) {
     const d = new Date(iso);
     const h = fmtHeure.format(d).replace(":00", " h").replace(":", " h ");
     return `${fmtDate.format(d)} à ${h}`;
   }
-  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  const pts = (n) => `${fmtNombre.format(n)} point${Math.abs(n) > 1 ? "s" : ""}`;
 
   // ------------------------------------------------------------ chargement
 
@@ -45,19 +46,20 @@
     majBoutonSon();
     btnSon.addEventListener("click", () => { E.basculeSon(); majBoutonSon(); });
     btnJoueuse.addEventListener("click", ecranChoix);
+    puceScore.addEventListener("click", () => { if (etat && etat.moi) panneauScore(); });
 
     if (!slug) {
-      contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien est incomplet. Demande le bon lien à l'organisatrice." }));
+      contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien est incomplet. Demande le bon lien à l’organisatrice." }));
       return;
     }
     try {
       joueur = lireJoueuse();
       await charger();
-      if (!joueur || !etat.joueurs.some((j) => j.id === joueur)) { joueur = null; ecranChoix(); return; }
+      if (!joueur || !etat.moi) { joueur = null; ecranChoix(); return; }
       dessinerCalendrier();
       surveiller();
     } catch (e) {
-      contenu.replaceChildren(el("p", { class: "bandeau", text: `Impossible de charger le calendrier : ${e.message}` }));
+      contenu.replaceChildren(el("p", { class: "bandeau", text: `Impossible de charger le calendrier : ${e.message}` }));
     }
   }
 
@@ -77,33 +79,31 @@
         joueur = j.id; ecrireJoueuse(j.id);
         await charger(); dessinerCalendrier(); surveiller();
       } }));
-    contenu.replaceChildren(el("p", { class: "sous-titre", text: "Qui joue sur ce téléphone ?" }), el("div", { class: "choix-joueuse" }, boutons));
+    contenu.replaceChildren(el("p", { class: "sous-titre", text: "Qui joue sur ce téléphone ?" }), el("div", { class: "choix-joueuse" }, boutons));
   }
 
   // ------------------------------------------------------------ calendrier
 
   function statut(c) {
     if (!c.disponible) return "verrouillee";
-    if (c.trouvee) return "trouvee";
+    if (c.resolue) return "terminee";
     if (c.ouverte) return "ouverte";
     return "disponible";
   }
 
   function dessinerCalendrier() {
-    const moi = etat.joueurs.find((j) => j.id === joueur);
-    btnJoueuse.textContent = moi ? `${moi.prenom} ▾` : "…";
-    const total = etat.cases.reduce((s, c) => s + (c.etoiles || 0), 0);
-    puceEtoiles.textContent = `★ ${total}`;
+    btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom} ▾` : "…";
+    puceScore.textContent = `✦ ${fmtNombre.format(etat.moi ? etat.moi.total : 0)}`;
+    puceScore.setAttribute("aria-label", `Mon score : ${pts(etat.moi ? etat.moi.total : 0)}. Voir le détail`);
 
     const grille = el("div", { class: "calendrier" }, etat.cases.map((c) => {
       const s = statut(c);
       const taille = c.numero === etat.nb_cases ? " grande" : c.numero === 1 ? " large" : "";
-      const interieur = c.trouvee ? el("span", { class: "etoiles", text: "★".repeat(c.etoiles) + "☆".repeat(3 - c.etoiles) })
-        : c.resolue ? el("span", { text: "🔍 À trouver" }) : el("span", { text: "✨" });
-      const b = el("button", {
-        class: `case c${c.numero % 4} ${s}${taille}`, type: "button",
-        "aria-label": `Case ${c.numero}, ${s === "verrouillee" ? "pas encore ouverte" : s === "trouvee" ? "trésor trouvé" : "disponible"}`,
-      },
+      const interieur = s === "terminee"
+        ? [c.lettre ? el("span", { class: "flocon-case", text: c.lettre }) : el("span", { text: "✓" }), el("span", { class: "points-case", text: `${c.points} pts` })]
+        : el("span", { class: "etincelle", text: "✨" });
+      const libelle = { verrouillee: "pas encore ouverte", terminee: `terminée, ${pts(c.points)}`, ouverte: "commencée", disponible: "disponible" }[s];
+      const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}`, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
         el("div", { class: "interieur" }, interieur),
         el("div", { class: "porte" }, el("span", { class: "numero", text: c.numero }), s === "verrouillee" ? el("span", { class: "cadenas", text: "🔒" }) : null));
       b.addEventListener("click", () => toucherCase(c, b));
@@ -116,16 +116,16 @@
   function majBandeau() {
     const dispo = etat.cases.filter((c) => c.disponible);
     const prochaine = etat.cases.filter((c) => !c.disponible).sort((a, b) => a.numero - b.numero)[0];
-    const aOuvrir = dispo.filter((c) => !c.ouverte).sort((a, b) => b.numero - a.numero)[0];
+    const aJouer = dispo.filter((c) => !c.resolue).sort((a, b) => b.numero - a.numero)[0];
     bandeau.classList.remove("masque");
     if (!dispo.length && prochaine) {
-      bandeau.replaceChildren("La première case s'ouvrira le ", el("strong", { text: quand(prochaine.ouverture) }), ". Patience…");
-    } else if (aOuvrir) {
-      bandeau.replaceChildren("✨ ", el("strong", { text: `La case ${aOuvrir.numero} t'attend !` }));
+      bandeau.replaceChildren("La première case s’ouvrira le ", el("strong", { text: quand(prochaine.ouverture) }), ". Patience…");
+    } else if (aJouer) {
+      bandeau.replaceChildren("✨ ", el("strong", { text: `La case ${aJouer.numero} t’attend !` }));
     } else if (prochaine) {
-      bandeau.replaceChildren("Prochaine case : ", el("strong", { text: quand(prochaine.ouverture) }));
+      bandeau.replaceChildren("Prochaine case : ", el("strong", { text: quand(prochaine.ouverture) }));
     } else {
-      bandeau.replaceChildren(el("strong", { text: "Joyeux Noël !" }));
+      bandeau.replaceChildren(el("strong", { text: "Joyeux Noël !" }));
     }
   }
 
@@ -168,120 +168,179 @@
       ouvrirFenetre(donnees, c);
     } catch (e) {
       bouton.classList.remove("anim-ouverture");
-      E.toast(e.message === "pas encore" ? "Pas encore ! Reviens plus tard." : e.message);
+      E.toast(e.message === "pas encore" ? "Pas encore ! Reviens plus tard." : e.message);
     }
   }
 
-  // ------------------------------------------------------------ fenêtre d'une case
+  // ------------------------------------------------------------ fenêtres
 
-  function ouvrirFenetre(donnees, c) {
-    const voile = el("div", { class: "voile", role: "dialog", "aria-modal": "true", "aria-label": `Case ${c.numero}` });
+  function fenetreModale(titreAria) {
+    const voile = el("div", { class: "voile", role: "dialog", "aria-modal": "true", "aria-label": titreAria });
     const fenetre = el("div", { class: "fenetre" });
     voile.appendChild(fenetre);
     document.body.appendChild(voile);
     document.body.style.overflow = "hidden";
     requestAnimationFrame(() => voile.classList.add("visible"));
-
-    const fermer = async () => {
+    let surFermeture = null;
+    const fermer = () => {
       voile.classList.remove("visible");
       document.body.style.overflow = "";
       setTimeout(() => voile.remove(), 350);
-      try { await charger(); dessinerCalendrier(); surveiller(); } catch (e) {}
+      document.removeEventListener("keydown", echap);
+      if (surFermeture) surFermeture();
     };
+    function echap(e) { if (e.key === "Escape") fermer(); }
     voile.addEventListener("click", (e) => { if (e.target === voile) fermer(); });
-    document.addEventListener("keydown", function echap(e) { if (e.key === "Escape") { document.removeEventListener("keydown", echap); fermer(); } });
+    document.addEventListener("keydown", echap);
+    return { fenetre, fermer, quandFerme: (f) => (surFermeture = f) };
+  }
+
+  function boutonFermer(fermer) {
+    return el("button", { class: "bouton-icone", type: "button", "aria-label": "Fermer", text: "✕", onclick: fermer });
+  }
+
+  // Le détail du score : total, paliers, classement, flocons.
+  function panneauScore() {
+    const { fenetre, fermer } = fenetreModale("Mon score");
+    const total = etat.moi.total;
+    const paliers = (etat.paliers || []).slice().sort((a, b) => a.points - b.points);
+    const maxi = Math.max(paliers.length ? paliers[paliers.length - 1].points : 1000, total) * 1.08;
+    const prochain = paliers.find((p) => total < p.points);
+    const barre = el("div", { class: "jauge" },
+      el("div", { class: "jauge-remplie", style: `width:${Math.min(100, (total / maxi) * 100)}%` }),
+      paliers.map((p) => el("div", { class: `jauge-palier ${total >= p.points ? "atteint" : ""}`, style: `left:${(p.points / maxi) * 100}%` })));
+    const legende = el("div", { class: "legende-paliers" }, paliers.map((p, i) => el("span", { class: `palier ${total >= p.points ? "atteint" : ""}` },
+      `${total >= p.points ? "✓" : i === 0 ? "🎁" : "⭐"} ${p.nom} : ${fmtNombre.format(p.points)}`)));
+    const lettres = etat.cases.filter((c) => c.numero < etat.nb_cases).sort((a, b) => a.numero - b.numero);
+    fenetre.append(
+      el("div", { class: "fenetre-entete" }, el("div", {}, el("p", { class: "jour", text: etat.moi.prenom }), el("h2", { text: "Mon score" })), boutonFermer(fermer)),
+      el("div", { class: "bloc centre-texte" },
+        el("div", { class: "grand-score", text: fmtNombre.format(total) }),
+        el("p", { class: "consigne", style: "margin:0", text: "points" }),
+        barre, legende,
+        el("p", { class: "texte-jeu", style: "margin-top:12px", text: prochain ? `Encore ${pts(prochain.points - total)} pour « ${prochain.nom} ».` : (paliers.length ? "Tous les paliers sont atteints. Bravo !" : "") })),
+      etat.classement ? el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Les scores de la famille" }),
+        el("ol", { class: "classement" }, etat.classement.map((x) => el("li", { class: x.prenom === etat.moi.prenom ? "moi" : null }, el("span", { text: x.prenom }), el("strong", { text: fmtNombre.format(x.total) }))))) : null,
+      el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Mes flocons" }),
+        el("p", { class: "consigne", text: "Chaque jeu terminé donne un flocon et sa lettre. Garde-les précieusement : ils serviront le 24." }),
+        el("div", { class: "flocons" }, lettres.map((c) => el("div", { class: `flocon ${c.lettre ? "gagne" : ""}`, title: `Case ${c.numero}` },
+          el("span", { class: "lettre-flocon", text: c.lettre || "❄" }), el("span", { class: "jour-flocon", text: c.numero }))))),
+      el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Comment gagner des points" }),
+        el("ul", { class: "regles" },
+          el("li", { text: "Chaque jeu rapporte jusqu’à 100 points." }),
+          el("li", { text: "Un indice coûte 15 points." }),
+          el("li", { text: "Un jeu terminé un autre jour que le sien perd 20 points." }),
+          el("li", { text: "Pour les jeux à score, la meilleure tentative compte." }))));
+  }
+
+  function ouvrirFenetre(donnees, c) {
+    const { fenetre, fermer, quandFerme } = fenetreModale(`Case ${c.numero}`);
+    quandFerme(async () => { try { await charger(); dessinerCalendrier(); surveiller(); } catch (e) {} });
 
     let d = donnees;
-    const zoneJeu = el("div", { class: "bloc" });
+    const zoneJeu = el("div", { class: "bloc zone-jeu" });
+    const zoneBas = el("div");
+    const args = (extra) => ({ p_slug: slug, p_joueur: joueur, p_numero: c.numero, ...extra });
 
-    const outils = {
-      repondre: async (texte) => {
-        const r = await rpc("cal_repondre", { p_slug: slug, p_joueur: joueur, p_numero: c.numero, p_reponse: texte });
-        if (r.ok && r.numero) {
-          d = r;
-          if (r.etape === "code") window.Jeux.rendre(zoneJeu, d, outils);
-          else { celebrerResolution(); dessinerBas(); }
-        }
-        return r;
-      },
-    };
-
-    function celebrerResolution() {
-      E.carillon(); E.vibre([30, 50, 30]);
-      const r = fenetre.getBoundingClientRect();
-      E.poussiereEtoiles(r.left + r.width / 2, r.top + 160);
+    function traiter(r) {
+      if (!r || r.numero === undefined) return r;
+      const avant = d;
+      d = r;
+      rafraichir();
+      if (!avant.resolue && d.resolue) celebrer(r);
+      else if (r.etape_ok || (d.items_ok || []).length > (avant.items_ok || []).length) { E.carillon(); E.vibre([30, 50, 30]); }
+      else if (r.points_obtenus !== undefined) E.toast(r.points_obtenus >= avant.points ? `Nouveau record : ${pts(r.points_obtenus)} !` : `${pts(r.points_obtenus)} pour cette partie. Ton record reste ${pts(avant.points)}.`);
+      return r;
     }
 
-    const zoneBas = el("div");
+    const outils = {
+      repondre: async (texte, item) => traiter(await rpc("cal_repondre", args({ p_reponse: texte, p_item: item === undefined ? null : item }))),
+      essai: async (texte) => traiter(await rpc("cal_essai", args({ p_essai: texte }))),
+      score: async (resultat) => traiter(await rpc("cal_score", args({ p_resultat: resultat }))),
+    };
+
+    function celebrer(r) {
+      const perdu = r && r.gagne === false;
+      if (perdu) { E.carillon(); } else { E.fanfare(); E.confettis(); }
+      E.vibre([60, 40, 120]);
+    }
+
+    function rafraichir() {
+      window.Jeux.rendre(zoneJeu, d, outils);
+      dessinerBas();
+    }
+
+    function blocIndices() {
+      const indices = el("div", {}, (d.indices || []).map((t, i) => el("p", { class: "indice" }, el("strong", { text: `Indice ${i + 1} : ` }), t)));
+      const restants = d.nb_indices - (d.indices || []).length;
+      const btnIndice = restants > 0 ? el("button", { class: "btn secondaire plein", type: "button", text: `💡 Un indice (−15 points, ${restants} restant${restants > 1 ? "s" : ""})` }) : null;
+      if (btnIndice) btnIndice.addEventListener("click", async () => {
+        if (!confirm("Un indice coûte 15 points sur cette case. On y va ?")) return;
+        btnIndice.disabled = true;
+        try { d = await rpc("cal_indice", args()); rafraichir(); }
+        catch (e) { E.toast(e.message); btnIndice.disabled = false; }
+      });
+      return [indices, btnIndice];
+    }
 
     function dessinerBas() {
       const parties = [];
+      const t = d.type_score;
 
       if (!d.resolue) {
-        const champ = el("input", { class: "champ", placeholder: "Ta réponse", autocomplete: "off", autocapitalize: "characters", "aria-label": "Ta réponse" });
-        const msg = el("p", { class: "message", role: "status" });
-        const valider = el("button", { class: "btn", type: "button", text: "Vérifier" });
-        const envoyer = async () => {
-          if (!champ.value.trim()) return;
-          valider.disabled = true;
-          try {
-            const r = await outils.repondre(champ.value);
-            if (r.attente) { msg.className = "message erreur"; msg.textContent = `Trop d'essais d'un coup : patiente ${r.attente} secondes.`; }
-            else if (!r.ok) { msg.className = "message erreur"; msg.textContent = "Ce n'est pas ça… essaie encore !"; E.erreur(); E.vibre([40, 40, 40]); champ.select(); }
-            else if (r.etape === "code") { msg.className = "message succes"; msg.textContent = r.message_code; }
-          } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
-          valider.disabled = false;
-        };
-        valider.addEventListener("click", envoyer);
-        champ.addEventListener("keydown", (e) => { if (e.key === "Enter") envoyer(); });
-
-        const indices = el("div", {}, (d.indices || []).map((t, i) => el("p", { class: "indice" }, el("strong", { text: `Indice ${i + 1} : ` }), t)));
-        const restants = d.nb_indices - (d.indices || []).length;
-        const btnIndice = restants > 0 ? el("button", { class: "btn secondaire plein", type: "button", text: `💡 Un indice (${restants} restant${restants > 1 ? "s" : ""})` }) : null;
-        if (btnIndice) btnIndice.addEventListener("click", async () => {
-          const deja = (d.indices || []).length;
-          if (deja < 2 && !confirm("Un indice te coûtera une étoile pour cette case. On y va ?")) return;
-          btnIndice.disabled = true;
-          try { d = await rpc("cal_indice", { p_slug: slug, p_joueur: joueur, p_numero: c.numero }); dessinerBas(); }
-          catch (e) { E.toast(e.message); btnIndice.disabled = false; }
-        });
-
-        parties.push(el("div", { class: "bloc" },
-          el("p", { class: "consigne", style: "margin:0", text: "Quelle est la réponse ? Elle te dira dans quelle pièce chercher." }),
-          el("div", { class: "ligne-reponse" }, champ, valider), msg, indices, btnIndice));
-      } else {
-        parties.push(el("div", { class: "revelation" },
-          el("div", { class: "etiquette", text: "Indice du jour" }),
-          el("div", { text: "Le trésor est caché dans" }),
-          el("div", { class: "piece", text: majuscule(d.piece) }),
-          d.precision ? el("p", { class: "texte-jeu", style: "margin-top:8px", text: d.precision }) : null));
-
-        if (!d.trouvee) {
-          const champ = el("input", { class: "champ", placeholder: "Mot secret", autocomplete: "off", autocapitalize: "characters", "aria-label": "Mot secret" });
+        if (t === "enigme" && !window.Jeux.saisieIntegree(d)) {
+          const champ = el("input", { class: "champ", placeholder: "Ta réponse", autocomplete: "off", autocapitalize: "characters", "aria-label": "Ta réponse" });
           const msg = el("p", { class: "message", role: "status" });
-          const valider = el("button", { class: "btn", type: "button", text: "Valider" });
+          const valider = el("button", { class: "btn", type: "button", text: "Vérifier" });
           const envoyer = async () => {
             if (!champ.value.trim()) return;
             valider.disabled = true;
             try {
-              const r = await rpc("cal_trouve", { p_slug: slug, p_joueur: joueur, p_numero: c.numero, p_mot: champ.value });
-              if (r.ok) { d = r; E.fanfare(); E.confettis(); E.vibre([60, 40, 120]); dessinerBas(); return; }
-              msg.className = "message erreur"; msg.textContent = "Ce n'est pas le bon mot secret."; E.erreur();
+              const r = await outils.repondre(champ.value);
+              if (r.attente) { msg.className = "message erreur"; msg.textContent = `Trop d’essais d’un coup : patiente ${r.attente} secondes.`; }
+              else if (!r.ok) { msg.className = "message erreur"; msg.textContent = "Ce n’est pas ça… essaie encore !"; E.erreur(); E.vibre([40, 40, 40]); champ.select(); }
             } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
             valider.disabled = false;
           };
           valider.addEventListener("click", envoyer);
           champ.addEventListener("keydown", (e) => { if (e.key === "Enter") envoyer(); });
-          parties.push(el("div", { class: "bloc" },
-            el("p", { class: "consigne", style: "margin:0", text: "Tu as trouvé ta surprise ? Entre le mot secret écrit sur son étiquette." }),
-            el("div", { class: "ligne-reponse" }, champ, valider), msg));
-        } else {
-          parties.push(el("div", { class: "bloc trophee" },
-            el("div", { class: "grosses-etoiles", text: "★".repeat(d.etoiles) + "☆".repeat(3 - d.etoiles) }),
-            el("p", { style: "margin:6px 0 0" }, "Trésor trouvé ! Mot secret : ", el("strong", { text: d.mot_secret }))));
-          if (d.derniere && d.message_final) {
-            parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "Un dernier message" }), el("p", { class: "texte-jeu", text: d.message_final })));
-          }
+          const libelle = d.mecanique === "escape" ? `Le mot qui ouvre le cadenas n° ${(d.etape || 0) + 1}` : "Quelle est la réponse ?";
+          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: libelle }),
+            el("div", { class: "ligne-reponse" }, champ, valider), msg, blocIndices()));
+        } else if (t === "enigme" || t === "liste") {
+          const extra = [];
+          if (t === "liste") {
+            const n = (d.items_ok || []).length;
+            extra.push(el("p", { class: "consigne", style: "margin:0", text: `${n} trouvé${n > 1 ? "s" : ""} sur ${d.nb_items}.` }));
+            const stop = el("button", { class: "btn secondaire plein", type: "button", text: "Je m’arrête là et je garde mes points" });
+            stop.addEventListener("click", async () => {
+              if (!confirm("Tu gardes les points de ce que tu as trouvé, et la case sera terminée. Sûre ?")) return;
+              stop.disabled = true;
+              try { traiter(await rpc("cal_terminer", args())); } catch (e) { E.toast(e.message); stop.disabled = false; }
+            });
+            extra.push(blocIndices(), stop);
+          } else extra.push(blocIndices());
+          parties.push(el("div", { class: "bloc" }, extra));
+        } else if (t === "defi") {
+          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: "Défi relevé ? Envoie ta photo sur le groupe de la famille : l’organisatrice validera tes points ici." })));
+        }
+      } else {
+        const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const dernier = (d.essais || [])[(d.essais || []).length - 1];
+        const perdu = t === "essais" && !!dernier && norm(dernier.essai) !== norm(d.solution);
+        const titre = perdu ? `Le mot était ${d.solution}.` : t === "defi" ? "Défi validé !" : "Bravo !";
+        const resultat = el("div", { class: "revelation resultat" },
+          el("div", { class: "etiquette", text: titre }),
+          el("div", { class: "points-gagnes", text: `+${d.points}` }),
+          el("div", { text: "points" }),
+          d.lettre ? el("div", { class: "flocon-gagne" }, el("span", { class: "lettre-flocon", text: d.lettre }), el("span", { text: "Flocon gagné !" })) : null);
+        parties.push(resultat);
+        if (t === "score" && d.tentatives < d.tentatives_max) {
+          const n = d.tentatives_max - d.tentatives;
+          parties.push(el("p", { class: "consigne centre-texte", text: `Tu peux rejouer pour battre ton record : encore ${n} tentative${n > 1 ? "s" : ""}.` }));
+        }
+        if (d.derniere && d.message_final) {
+          parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "Un dernier message" }), el("p", { class: "texte-jeu", text: d.message_final })));
         }
       }
       zoneBas.replaceChildren(...parties);
@@ -290,11 +349,10 @@
     const cas = etat.cases.find((x) => x.numero === c.numero);
     fenetre.append(
       el("div", { class: "fenetre-entete" },
-        el("div", {}, el("p", { class: "jour", text: `Case ${c.numero} · ${cas ? fmtDate.format(new Date(cas.ouverture)) : ""}` }), el("h2", { text: d.titre || `Case ${c.numero}` })),
-        el("button", { class: "bouton-icone", type: "button", "aria-label": "Fermer", text: "✕", onclick: fermer })),
+        el("div", {}, el("p", { class: "jour", text: `Case ${c.numero} · ${cas ? fmtDate.format(new Date(cas.ouverture)) : ""}${d.famille ? " · " + d.famille : ""}` }), el("h2", { text: d.titre || `Case ${c.numero}` })),
+        boutonFermer(fermer)),
       zoneJeu, zoneBas);
-    window.Jeux.rendre(zoneJeu, d, outils);
-    dessinerBas();
+    rafraichir();
   }
 
   demarrer();
