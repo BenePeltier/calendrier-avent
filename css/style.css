@@ -944,3 +944,75 @@ a.btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .cadeau-boite, .cadeau-boite.ouvre { animation: none; }
 }
+
+/* ------------------------------------------------------------ jeux 15 à 24 */
+
+/* Mots croisés */
+.croises { display: grid; gap: 2px; max-width: 380px; margin: 0 auto; }
+.cc { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 4px; background: #f6f1e4; color: var(--nuit-1); font-weight: 900; font-size: clamp(15px, 4.6vw, 21px); line-height: 1; text-transform: uppercase; }
+.cc.vide { background: transparent; border-color: transparent; }
+.cc .num { position: absolute; top: 1px; left: 2px; font-size: 9px; font-weight: 800; color: #5a5f80; }
+.cc.mot { background: #ffe9a8; }
+.cc.courante { background: var(--or); box-shadow: inset 0 0 0 2px var(--or-fonce); }
+.cc.ok { background: #c9efd6; color: #14532d; }
+.cc.faux { background: #ffc9c9; }
+.definition-croises { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(232, 196, 112, 0.14); border: 1px solid var(--carte-bord); font-size: 15px; line-height: 1.4; min-height: 44px; }
+.defs-croises { display: grid; gap: 12px; margin-top: 16px; }
+.etiquette-defs { margin: 0 0 4px; font-weight: 900; color: var(--or); font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.def-croises { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--texte); font: inherit; font-size: 15px; line-height: 1.4; }
+.def-croises .lg { color: var(--texte-doux); }
+.def-croises.choisie { background: rgba(232, 196, 112, 0.16); }
+.def-croises.trouve { color: var(--succes); }
+.def-croises.trouve::before { content: "✓ "; }
+
+/* Trouve l'intrus */
+.intrus { --n: 3; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; max-width: 400px; margin: 0 auto; }
+.intrus-case { aspect-ratio: 1; padding: 0; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: calc((min(100vw, 440px) - 100px) / var(--n) * 0.55); line-height: 1; display: grid; place-items: center; min-width: 0; overflow: hidden; }
+.intrus-case.miroir span { display: inline-block; transform: scaleX(-1); }
+.intrus-case.rate { background: rgba(255, 143, 143, 0.35); animation: tremble 0.3s; }
+.intrus.fini { opacity: 0.45; pointer-events: none; }
+@keyframes tremble { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* Le compte est bon */
+.cible-compte { margin: 4px auto 12px; width: max-content; min-width: 120px; padding: 6px 18px; border-radius: 12px; background: linear-gradient(180deg, #1d2f6b, #0b1233); border: 2px solid var(--or); color: var(--or-clair); text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 40px; font-weight: 900; letter-spacing: 0.08em; }
+.plaques { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.plaque { min-width: 58px; height: 52px; padding: 0 10px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.2); background: #f6f1e4; color: var(--nuit-1); font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.plaque.calculee { background: #ffe9a8; }
+.plaque.choisie { background: var(--or); border-color: var(--or-fonce); transform: translateY(-2px); }
+.ops-compte { display: flex; gap: 8px; justify-content: center; margin: 12px 0 6px; }
+.ops-compte .touche.op { max-width: 64px; height: 50px; font-size: 26px; }
+.ops-compte .touche.choisie { background: var(--or); color: var(--nuit-1); }
+.lignes-compte { min-height: 24px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 15px; color: var(--texte-doux); line-height: 1.6; }
+
+/* Bougies magiques */
+.bougies { display: grid; gap: 6px; max-width: 340px; margin: 8px auto 0; }
+.bougie { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; background: rgba(0, 0, 0, 0.25); overflow: hidden; }
+.bougie .cire { position: absolute; left: 34%; right: 34%; bottom: 12%; height: 46%; border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, #d9d2c3, #fff7e6 45%, #cfc6b3); }
+.bougie .cire::before { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 14%; margin-left: -1px; background: #3a2c22; }
+.bougie .flamme { position: absolute; left: 50%; bottom: 60%; width: 26%; height: 28%; margin-left: -13%; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fffbe0 0%, #ffd34d 45%, #ff8a1f 80%, transparent 82%); opacity: 0; transform: scale(0.4); transition: opacity 0.15s, transform 0.15s; }
+.bougie.allumee { background: radial-gradient(circle at 50% 40%, rgba(255, 200, 90, 0.38), rgba(0, 0, 0, 0.15) 70%); border-color: rgba(255, 211, 77, 0.5); }
+.bougie.allumee .flamme { opacity: 1; transform: scale(1); animation: vacille 1.4s ease-in-out infinite; }
+@keyframes vacille { 50% { transform: scale(0.92, 1.06) rotate(-2deg); } }
+
+/* Attrape les étoiles */
+.ciel-etoiles { display: block; margin: 0 auto; border-radius: 14px; border: 1px solid var(--carte-bord); touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* Mission d'équipe */
+.bloc-equipe { margin: 12px 0; padding: 12px; border-radius: 12px; background: rgba(232, 196, 112, 0.1); border: 1px dashed var(--carte-bord); }
+.paires-equipe { display: flex; flex-wrap: wrap; gap: 8px; }
+.paire-equipe { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font-size: 17px; }
+.paire-equipe strong { color: var(--or-clair); }
+
+/* Grande finale */
+.vrac-finale { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.flocon-vrac { width: 40px; height: 44px; padding: 0; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: radial-gradient(circle at 50% 30%, #ffffff, #cfe0ff); color: var(--nuit-1); font-weight: 900; font-size: 20px; }
+.flocon-vrac:disabled { opacity: 0.25; }
+.manquants { margin-top: 10px; }
+.btn.petit { padding: 8px 12px; font-size: 14px; }
+.grille-finale { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; }
+.mot-finale { display: flex; gap: 3px; }
+.trou { width: 30px; height: 38px; padding: 0; border: 0; border-bottom: 3px solid var(--or); border-radius: 6px 6px 0 0; background: rgba(255, 255, 255, 0.08); color: var(--texte); font-weight: 900; font-size: 19px; }
+.trou.plein { background: rgba(232, 196, 112, 0.22); }
+.trou.choisi { background: rgba(232, 196, 112, 0.45); }
+.autre-saisie { margin-top: 14px; color: var(--texte-doux); font-size: 14px; }
+.autre-saisie summary { cursor: pointer; }

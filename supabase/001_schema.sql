@@ -262,6 +262,17 @@ begin
     'resolue', fini,
     'points', coalesce(p.points, 0),
     'lettre', case when fini or p.flocon_achete then c.lettre end,
+    -- Mots croisés (et listes) : les réponses déjà trouvées, pour les réafficher sur n'importe quel téléphone.
+    'trouves', case when c.type_score = 'liste' and coalesce(array_length(p.items_ok, 1), 0) > 0 then
+                 (select jsonb_object_agg(k::text, v.items->k->>0) from unnest(p.items_ok) k) end,
+    -- Grande finale : les flocons de la joueuse (lettre, ou null s'il manque).
+    'flocons', case when v.mecanique = 'finale' then
+                 (select coalesce(jsonb_agg(jsonb_build_object('numero', c2.numero,
+                          'lettre', case when p2.resolue_at is not null or p2.flocon_achete then c2.lettre end) order by c2.numero), '[]'::jsonb)
+                    from public.case_jour c2
+                    left join public.progression p2 on p2.case_id = c2.id and p2.joueur_id = p_joueur
+                   where c2.occasion_id = o.id and c2.lettre is not null and c2.numero <> c.numero) end,
+    'prix_flocon', o.prix_flocon,
     'solution', case when fini and c.type_score in ('essais', 'liste') then
                   case when c.type_score = 'essais' then to_jsonb(v.reponses[1])
                        else (select jsonb_agg(x->0) from jsonb_array_elements(v.items) x) end end,

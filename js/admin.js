@@ -21,6 +21,8 @@
     acrostiche: "Mots croisés express", logique: "Panneaux logiques", photos: "Photo(s)", photos_ordre: "Photos à remettre dans l’ordre",
     cadenas: "Cadenas à code", motsmeles: "Mots mêlés", puzzle: "Puzzle photo", audio: "Sons", t9: "Vieux téléphone", finale: "Grande finale",
     grille_logique: "Enquête (grille logique)", simon: "Simon des clochettes", sudoku: "Sudoku", taquin: "Taquin (photo à reformer)",
+    mots_croises: "Mots croisés", intrus: "Trouve l’intrus", compte: "Le compte est bon", bougies: "Bougies magiques", etoiles: "Attrape les étoiles",
+    equipe: "Mission d’équipe (une table chacune)",
   };
   const TYPES = { enigme: "Énigme (une réponse)", liste: "Liste (plusieurs réponses)", essais: "Essais corrigés", score: "Jeu à score", quiz: "Quiz", defi: "Défi validé à la main" };
   const NIVEAUX = { junior: "Junior", expert: "Expert" };
@@ -270,14 +272,23 @@
     let d = {
       apercu: true, numero: c.numero, titre: c.titre, famille: c.famille, type_score: c.type_score, niveau, mecanique: v.mecanique, contenu: v.contenu,
       nb_indices: (v.indices || []).length, indices: [], nb_etapes: (v.etapes || []).length, etape: 0, messages_etapes: [], nb_items: (v.items || []).length,
-      items_ok: [], essais: [], tentatives: 0, tentatives_max: (v.bareme && v.bareme.tentatives) || (c.type_score === "quiz" ? 1 : 3), meilleur: null, resolue: false, points: 0,
+      items_ok: [], trouves: {}, essais: [], tentatives: 0, tentatives_max: (v.bareme && v.bareme.tentatives) || (c.type_score === "quiz" ? 1 : 3), meilleur: null, resolue: false, points: 0,
     };
+    // Finale : les lettres de toutes les cases, comme si tout était gagné. Mission d'équipe : la part de la première joueuse.
+    if (v.mecanique === "finale") {
+      d.flocons = donnees.cases.filter((x) => x.lettre && x.numero !== c.numero).map((x) => ({ numero: x.numero, lettre: x.lettre }));
+      d.prix_flocon = donnees.occasion.prix_flocon;
+    }
+    if (Array.isArray((v.contenu || {}).parties) && v.contenu.parties.length) {
+      const { parties, ...reste } = v.contenu;
+      d.contenu = { ...reste, partie: parties[0] };
+    }
     const fini = (texte) => { d.resolue = true; d.solution = c.type_score === "essais" ? (v.reponses || [])[0] : (v.items || []).map((x) => x[0]); info.className = "message succes"; info.textContent = texte; };
     const outils = {
       repondre: async (texte, item) => {
         const r = norm(texte);
         if (item !== undefined && item !== null) {
-          if ((v.items[item] || []).some((a) => norm(a) === r)) { d.items_ok = [...d.items_ok, item]; if (d.items_ok.length === d.nb_items) fini("Tout est trouvé !"); rendre(); return { ...d, ok: true }; }
+          if ((v.items[item] || []).some((a) => norm(a) === r)) { d.items_ok = [...d.items_ok, item]; d.trouves = { ...d.trouves, [item]: v.items[item][0] }; if (d.items_ok.length === d.nb_items) fini("Tout est trouvé !"); rendre(); return { ...d, ok: true }; }
           return { ok: false };
         }
         if (d.etape < d.nb_etapes) {
@@ -297,6 +308,7 @@
         if (e === s) fini("Trouvé !"); else if (d.essais.length >= (v.contenu.essais_max || 6)) fini(`Perdu : c’était ${s}.`);
         rendre(); return { ...d, ok: true };
       },
+      flocon: async () => { E.toast("Dans l’aperçu, tous les flocons sont déjà là."); return d; },
       score: async (res) => {
         d.tentatives++;
         if (c.type_score === "quiz") {

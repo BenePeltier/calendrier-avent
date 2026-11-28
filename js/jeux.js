@@ -95,6 +95,9 @@
     return () => elements;
   }
 
+  // Fait défiler la fenêtre pour que le jeu soit entièrement visible quand la partie démarre.
+  function voir(n) { setTimeout(() => { try { n.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 60); }
+
   function chrono(secondes) {
     const m = Math.floor(secondes / 60), s = Math.floor(secondes % 60);
     return m ? `${m} min ${String(s).padStart(2, "0")} s` : `${s} s`;
@@ -181,7 +184,6 @@
 
   const jeux = {
     texte: (c) => base(c),
-    finale: (c) => base(c),
     defi: (c) => [base(c), c.images && c.images.length ? null : el("p", { class: "consigne", text: "Les photos arrivent bientôt dans cette case." })],
 
     rebus: (c) => [
@@ -593,7 +595,7 @@
           [(jeux[etapes[k].mecanique] || jeux.texte)(etapes[k].contenu || {}, { ...etat, resolue: false }, outils)].flat(3).filter(Boolean))
         : null;
       return [c.intro ? el("p", { class: "texte-jeu", text: c.intro }) : null, faites, courante,
-        etat.resolue ? el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "🚪 La porte s’ouvre !" }), el("p", { class: "texte-jeu", text: "Le Père Noël peut rentrer à l’atelier. Merci !" })) : null];
+        etat.resolue ? el("div", { class: "revelation" }, el("div", { class: "etiquette", text: c.fin_titre || "🚪 La porte s’ouvre !" }), el("p", { class: "texte-jeu", text: c.fin_texte || "Le Père Noël peut rentrer à l’atelier. Merci !" })) : null];
     },
 
     // Une liste d'éléments (rébus, devinettes, films…) : chaque réponse est vérifiée à part.
@@ -939,12 +941,591 @@
           el("button", { class: "btn", type: "button", text: "Essayer ce code", onclick: essayer })),
       ];
     },
+
+    // ------------------------------------------------------------ jeux 15 à 24
+
+    // Mots croisés : chaque mot complété part au serveur, qui le vérifie (comme une liste).
+    // Les mots trouvés restent écrits, même sur un autre téléphone (le serveur les renvoie).
+    mots_croises: (c, etat, outils) => {
+      const mots = c.mots || [];
+      const L = c.largeur || 9, H = c.hauteur || 9;
+      const cle = `croises-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}`;
+      const ok = new Set(etat.items_ok || []);
+      const trouves = etat.trouves || {};
+      const solution = etat.resolue && etat.solution ? etat.solution : null;
+      const lettres = lireLocal(cle) || {};
+      const verrou = {};
+      const cellules = {};
+      const casesDe = (i) => Array.from({ length: mots[i].lg }, (_, k) => `${mots[i].x + (mots[i].dir === "h" ? k : 0)},${mots[i].y + (mots[i].dir === "v" ? k : 0)}`);
+      mots.forEach((m, i) => casesDe(i).forEach((id, k) => {
+        (cellules[id] = cellules[id] || []).push(i);
+        const mot = ok.has(i) ? trouves[i] : solution ? solution[i] : null;
+        if (mot) { lettres[id] = String(mot).toUpperCase()[k]; verrou[id] = true; }
+      }));
+      const fini = etat.resolue;
+      const premierLibre = () => { const i = mots.findIndex((m, j) => !ok.has(j)); return i < 0 ? 0 : i; };
+      let sel = memoire[cle] && !ok.has(memoire[cle].mot) ? memoire[cle] : { mot: premierLibre(), pos: 0 };
+      memoire[cle] = sel;
+      const msg = message();
+      const boutons = {};
+      const grille = el("div", { class: "croises", style: `grid-template-columns:repeat(${L},1fr)` });
+      for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
+        const id = `${x},${y}`;
+        if (!cellules[id]) { grille.append(el("span", { class: "cc vide" })); continue; }
+        const num = mots.find((m) => m.x === x && m.y === y);
+        const b = el("button", { type: "button", class: "cc", "aria-label": `Ligne ${y + 1}, colonne ${x + 1}` },
+          num ? el("span", { class: "num", text: num.n }) : null, el("span", { class: "l" }));
+        b.addEventListener("click", () => choisirCase(id));
+        boutons[id] = b;
+        grille.append(b);
+      }
+      const definition = el("p", { class: "definition-croises" });
+      const lignesDef = mots.map((m, i) => {
+        const b = el("button", { type: "button", class: "def-croises" }, el("strong", { text: `${m.n}. ` }), m.def, el("span", { class: "lg", text: ` (${m.lg})` }));
+        b.addEventListener("click", () => { if (!fini) { sel = memoire[cle] = { mot: i, pos: premiereVide(i) }; maj(); } });
+        return b;
+      });
+      const listeDefs = el("div", { class: "defs-croises" },
+        ["h", "v"].map((d) => el("div", {}, el("p", { class: "etiquette-defs", text: d === "h" ? "Horizontalement" : "Verticalement" }),
+          mots.map((m, i) => (m.dir === d ? lignesDef[i] : null)))));
+
+      function premiereVide(i) {
+        const ids = casesDe(i);
+        const k = ids.findIndex((id) => !lettres[id] && !verrou[id]);
+        return k < 0 ? 0 : k;
+      }
+      function choisirCase(id) {
+        if (fini) return;
+        const ici = cellules[id];
+        const actuels = casesDe(sel.mot);
+        if (ici.includes(sel.mot)) {
+          const k = actuels.indexOf(id);
+          const autre = ici.find((i) => i !== sel.mot && !ok.has(i));
+          if (k === sel.pos && autre !== undefined) sel = { mot: autre, pos: casesDe(autre).indexOf(id) };
+          else sel = { mot: sel.mot, pos: k };
+        } else {
+          const i = ici.find((j) => !ok.has(j));
+          const mot = i === undefined ? ici[0] : i;
+          sel = { mot, pos: casesDe(mot).indexOf(id) };
+        }
+        memoire[cle] = sel;
+        maj();
+      }
+      function maj(erreur) {
+        const actuels = casesDe(sel.mot);
+        for (const [id, b] of Object.entries(boutons)) {
+          b.lastChild.textContent = lettres[id] || "";
+          b.classList.toggle("ok", !!verrou[id]);
+          b.classList.toggle("mot", !fini && actuels.includes(id));
+          b.classList.toggle("courante", !fini && actuels[sel.pos] === id);
+          b.classList.toggle("faux", !!erreur && actuels.includes(id) && !verrou[id]);
+        }
+        lignesDef.forEach((b, i) => { b.classList.toggle("trouve", ok.has(i)); b.classList.toggle("choisie", !fini && i === sel.mot); });
+        const m = mots[sel.mot];
+        definition.replaceChildren(el("strong", { text: `${m.n} ${m.dir === "h" ? "horizontal" : "vertical"} (${m.lg} lettres) : ` }), m.def);
+      }
+      async function verifier() {
+        if (ok.has(sel.mot)) return;
+        const ids = casesDe(sel.mot);
+        const mot = ids.map((id) => lettres[id] || "").join("");
+        if (mot.length < ids.length) { msg.className = "message erreur"; msg.textContent = "Complète le mot avant de le vérifier."; return; }
+        try {
+          const r = await outils.repondre(mot, sel.mot);
+          if (!r.ok) { erreurJeu(msg, r); maj(true); setTimeout(() => maj(), 900); }
+        } catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
+      }
+      function touche(t) {
+        if (fini) return;
+        const ids = casesDe(sel.mot);
+        msg.textContent = "";
+        if (t === "ENTREE") { verifier(); return; }
+        if (t === "EFFACER") {
+          let k = sel.pos;
+          if (!lettres[ids[k]] || verrou[ids[k]]) { k--; while (k >= 0 && verrou[ids[k]]) k--; }
+          if (k >= 0 && !verrou[ids[k]]) { delete lettres[ids[k]]; sel.pos = k; }
+        } else {
+          let k = sel.pos;
+          while (k < ids.length && verrou[ids[k]]) k++;
+          if (k >= ids.length) return;
+          lettres[ids[k]] = t;
+          let s = k + 1;
+          while (s < ids.length && verrou[ids[s]]) s++;
+          sel.pos = s < ids.length ? s : k;
+          const complet = ids.every((id) => lettres[id]);
+          ecrireLocal(cle, Object.fromEntries(Object.entries(lettres).filter(([id]) => !verrou[id])));
+          maj();
+          if (complet && s >= ids.length) verifier();
+          return;
+        }
+        ecrireLocal(cle, Object.fromEntries(Object.entries(lettres).filter(([id]) => !verrou[id])));
+        maj();
+      }
+      maj();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, grille,
+        fini ? null : definition, fini ? null : msg, fini ? null : clavier(touche, {}), listeDefs];
+    },
+
+    // Trouve l'intrus : dans chaque grille, un seul dessin est différent. Le score, c'est le nombre d'intrus trouvés.
+    intrus: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const duree = c.duree || 60;
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} intrus trouvé${Number(etat.meilleur) > 1 ? "s" : ""}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        let trouves = 0, fini = false;
+        let fin = performance.now() + duree * 1000;
+        const info = el("p", { class: "chrono" });
+        const plateau = el("div", { class: "intrus" });
+        const paires = c.paires || [], miroirs = c.miroirs || [];
+        let derniere = -1;
+        function majTemps() {
+          const r = Math.max(0, (fin - performance.now()) / 1000);
+          info.textContent = `⏱ ${Math.ceil(r)} s · ${trouves} trouvé${trouves > 1 ? "s" : ""}`;
+          if (r <= 0) terminer();
+        }
+        function terminer() {
+          if (fini) return;
+          fini = true; clearInterval(tic);
+          plateau.classList.add("fini");
+          info.textContent = `Temps écoulé : ${trouves} intrus trouvé${trouves > 1 ? "s" : ""} !`;
+          window.Effets.carillon();
+          setTimeout(() => outils.score({ valeur: trouves }).catch((e) => window.Effets.toast(e.message)), 1300);
+        }
+        function grille() {
+          const n = Math.min(c.taille_max || 8, (c.taille_min || 3) + Math.floor(trouves / (c.par_taille || 2)));
+          const total = paires.length + miroirs.length;
+          let k;
+          do { k = Math.floor(Math.random() * total); } while (total > 1 && k === derniere);
+          derniere = k;
+          let normal, autre, miroir = false;
+          if (k < paires.length) { [normal, autre] = Math.random() < 0.5 ? paires[k] : [paires[k][1], paires[k][0]]; }
+          else { normal = autre = miroirs[k - paires.length]; miroir = true; }
+          const cible = Math.floor(Math.random() * n * n);
+          plateau.style.setProperty("--n", n);
+          plateau.replaceChildren(...Array.from({ length: n * n }, (_, i) => {
+            const b = el("button", { type: "button", class: `intrus-case${i === cible && miroir ? " miroir" : ""}`, "aria-label": `Case ${i + 1}` }, el("span", { text: i === cible ? autre : normal }));
+            b.addEventListener("click", () => {
+              if (fini) return;
+              if (i === cible) { trouves++; window.Effets.vibre(15); window.Effets.clochette(880, 0.25); grille(); majTemps(); }
+              else {
+                fin -= (c.penalite || 3) * 1000;
+                b.classList.add("rate"); window.Effets.erreur(); window.Effets.vibre([40, 40, 40]);
+                setTimeout(() => b.classList.remove("rate"), 450);
+                majTemps();
+              }
+            });
+            return b;
+          }));
+        }
+        const tic = setInterval(majTemps, 100);
+        zone.replaceChildren(info, plateau);
+        voir(zone);
+        grille(); majTemps();
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Le compte est bon : 3 manches, 6 plaques, les 4 opérations. Chaque tentative a ses propres tirages.
+    compte: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const manches = c.manches || 3, duree = c.duree || 120;
+      const bareme = (d) => (d === 0 ? 10 : d === 1 ? 8 : d === 2 ? 7 : d === 3 ? 6 : d <= 5 ? 5 : d <= 10 ? 3 : d <= 25 ? 1 : 0);
+      const SYMB = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} sur ${manches * 10}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer avec de nouveaux tirages (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const t = etat.tentatives || 0;
+        const tous = c.tirages || [];
+        let tirages = tous.slice(t * manches, t * manches + manches);
+        if (tirages.length < manches) tirages = hasard(tous).slice(0, manches);
+        let m = 0, total = 0;
+        function manche() {
+          if (m >= tirages.length) {
+            zone.replaceChildren(el("p", { class: "chrono", text: `Total : ${total} sur ${manches * 10}` }), el("p", { class: "chargement", text: "J’envoie ton score…" }));
+            outils.score({ valeur: total }).catch((e) => window.Effets.toast(e.message));
+            return;
+          }
+          const [depart, cible] = tirages[m];
+          let suivant = depart.length;
+          let plaques = depart.map((v, i) => ({ v, id: i }));
+          const lignes = [];
+          const histo = [];
+          let choix = null, op = null, finie = false;
+          const fin = performance.now() + duree * 1000;
+          const msg = message();
+          const barre = el("div", { class: "barre-temps" }, el("div", { class: "remplissage" }));
+          const zPlaques = el("div", { class: "plaques" });
+          const zOps = el("div", { class: "ops-compte" }, Object.entries(SYMB).map(([k, s]) => {
+            const b = el("button", { type: "button", class: "touche op", text: s, "aria-label": { "+": "plus", "-": "moins", "*": "fois", "/": "divisé par" }[k] });
+            b.dataset.op = k;
+            b.addEventListener("click", () => { if (finie || choix === null) return; op = k; dessine(); });
+            return b;
+          }));
+          const zLignes = el("div", { class: "lignes-compte" });
+          const proche = () => plaques.reduce((a, p) => (Math.abs(p.v - cible) < Math.abs(a - cible) ? p.v : a), plaques[0].v);
+          const valider = el("button", { class: "btn", type: "button", text: "Valider" });
+          const annuler = el("button", { class: "btn secondaire", type: "button", text: "↶ Annuler" });
+          function dessine() {
+            zPlaques.replaceChildren(...plaques.map((p) => {
+              const b = el("button", { type: "button", class: `plaque${choix === p.id ? " choisie" : ""}${p.id >= depart.length ? " calculee" : ""}`, text: p.v });
+              b.addEventListener("click", () => toucher(p));
+              return b;
+            }));
+            zOps.querySelectorAll("button").forEach((b) => b.classList.toggle("choisie", b.dataset.op === op));
+            zLignes.replaceChildren(...lignes.map((l) => el("div", { text: l })));
+            annuler.disabled = !histo.length || finie;
+            valider.textContent = `Valider ${proche()}`;
+          }
+          function toucher(p) {
+            if (finie) return;
+            msg.textContent = "";
+            if (choix === null || op === null) { choix = choix === p.id && op === null ? null : p.id; dessine(); return; }
+            if (p.id === choix) { op = null; dessine(); return; }
+            const a = plaques.find((x) => x.id === choix).v, b = p.v;
+            let r = null;
+            if (op === "+") r = a + b;
+            else if (op === "*") r = a * b;
+            else if (op === "-") { if (a - b <= 0) { msg.className = "message erreur"; msg.textContent = "Le résultat doit être positif : commence par le plus grand nombre."; return; } r = a - b; }
+            else { if (a % b !== 0) { msg.className = "message erreur"; msg.textContent = "La division doit tomber juste."; return; } r = a / b; }
+            histo.push({ plaques: plaques.slice(), lignes: lignes.length });
+            plaques = plaques.filter((x) => x.id !== choix && x.id !== p.id);
+            const nouvelle = { v: r, id: suivant++ };
+            plaques.push(nouvelle);
+            lignes.push(`${a} ${SYMB[op]} ${b} = ${r}`);
+            choix = null; op = null;
+            window.Effets.vibre(10);
+            dessine();
+            if (r === cible) terminer();
+          }
+          annuler.addEventListener("click", () => {
+            if (finie || !histo.length) return;
+            const h = histo.pop();
+            plaques = h.plaques; lignes.length = h.lignes; choix = null; op = null; msg.textContent = "";
+            dessine();
+          });
+          function terminer() {
+            if (finie) return;
+            finie = true; clearInterval(tic);
+            const meilleur = proche(), d = Math.abs(meilleur - cible), pts = bareme(d);
+            total += pts;
+            if (d === 0) { window.Effets.fanfare(); window.Effets.confettis(); } else window.Effets.carillon();
+            msg.className = `message ${d === 0 ? "succes" : ""}`;
+            msg.textContent = d === 0 ? `Le compte est bon ! +${pts} points.` : `Tu arrives à ${meilleur}, à ${d} de ${cible} : +${pts} point${pts > 1 ? "s" : ""}.`;
+            dessine();
+            valider.replaceWith(el("button", { class: "btn", type: "button", text: m + 1 < tirages.length ? "Manche suivante" : "Voir mon score", onclick: () => { m++; manche(); } }));
+          }
+          valider.addEventListener("click", terminer);
+          const tic = setInterval(() => {
+            const r = Math.max(0, fin - performance.now()) / 1000;
+            barre.firstChild.style.width = `${(r / duree) * 100}%`;
+            if (r <= 0) terminer();
+          }, 200);
+          zone.replaceChildren(
+            el("p", { class: "compteur-quiz", text: `Manche ${m + 1} / ${tirages.length} · ${total} point${total > 1 ? "s" : ""}` }),
+            barre, el("div", { class: "cible-compte", text: cible }),
+            zPlaques, zOps, zLignes, msg, el("div", { class: "rangee centre" }, annuler, valider));
+          dessine();
+          voir(zone);
+        }
+        manche();
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Les bougies magiques : toucher une bougie l'inverse avec ses voisines. Il faut toutes les allumer.
+    bougies: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const voisins = (i, n) => { const x = i % n, y = Math.floor(i / n); return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => b * n + a); };
+      const bits = (v) => { let k = 0; while (v) { v &= v - 1; k++; } return k; };
+      // Plus courte solution : celle qu'on a tirée, corrigée par les combinaisons « qui ne changent rien » (noyau).
+      function optimal(appuis, n) {
+        const N = n * n, M = Array.from({ length: N }, (_, i) => voisins(i, n).reduce((m, j) => m | (1 << j), 0));
+        const piv = []; let r = 0;
+        for (let col = 0; col < N && r < N; col++) {
+          let p = -1; for (let i = r; i < N; i++) if ((M[i] >> col) & 1) { p = i; break; }
+          if (p < 0) continue;
+          [M[r], M[p]] = [M[p], M[r]];
+          for (let i = 0; i < N; i++) if (i !== r && ((M[i] >> col) & 1)) M[i] ^= M[r];
+          piv.push(col); r++;
+        }
+        const libres = [...Array(N).keys()].filter((col) => !piv.includes(col));
+        const noyau = libres.map((f) => piv.reduce((v, col, k) => (((M[k] >> f) & 1) ? v | (1 << col) : v), 1 << f));
+        const x0 = appuis.reduce((m, i) => m | (1 << i), 0);
+        let best = bits(x0);
+        for (let s = 1; s < 1 << noyau.length; s++) {
+          let v = x0; noyau.forEach((b, k) => { if ((s >> k) & 1) v ^= b; });
+          best = Math.min(best, bits(v));
+        }
+        return best;
+      }
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} sur ${(c.grilles || []).length * 10}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer avec de nouvelles grilles (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const grilles = c.grilles || [{ taille: 4, appuis: 4 }, { taille: 5, appuis: 5 }, { taille: 5, appuis: 7 }];
+        let g = 0, total = 0;
+        function grille() {
+          if (g >= grilles.length) {
+            zone.replaceChildren(el("p", { class: "chrono", text: `Total : ${total} sur ${grilles.length * 10}` }), el("p", { class: "chargement", text: "J’envoie ton score…" }));
+            outils.score({ valeur: total }).catch((e) => window.Effets.toast(e.message));
+            return;
+          }
+          const n = grilles[g].taille;
+          let allumees, appuis;
+          do {
+            allumees = Array(n * n).fill(true);
+            appuis = hasard([...Array(n * n).keys()]).slice(0, grilles[g].appuis);
+            appuis.forEach((i) => voisins(i, n).forEach((j) => (allumees[j] = !allumees[j])));
+          } while (allumees.every(Boolean));
+          const opt = optimal(appuis, n), limite = opt + (c.marge || 6);
+          let coups = 0, finie = false;
+          const info = el("p", { class: "consigne centre-texte" });
+          const msg = message();
+          const plateau = el("div", { class: "bougies", style: `grid-template-columns:repeat(${n},1fr)` });
+          const suite = el("div", { class: "rangee centre" });
+          const cases = allumees.map((_, i) => {
+            const b = el("button", { type: "button", class: "bougie", "aria-label": `Bougie ${i + 1}` }, el("span", { class: "flamme" }), el("span", { class: "cire" }));
+            b.addEventListener("click", () => {
+              if (finie) return;
+              voisins(i, n).forEach((j) => (allumees[j] = !allumees[j]));
+              coups++;
+              window.Effets.vibre(8);
+              dessine();
+              if (allumees.every(Boolean)) {
+                finie = true;
+                const pts = Math.max(4, 10 - (coups - opt));
+                total += pts;
+                window.Effets.fanfare(); window.Effets.confettis();
+                msg.className = "message succes";
+                msg.textContent = `Toutes allumées en ${coups} coup${coups > 1 ? "s" : ""} ! +${pts} points.`;
+                suivante();
+              } else if (coups >= limite) {
+                finie = true;
+                window.Effets.erreur();
+                msg.className = "message erreur";
+                msg.textContent = `${limite} coups, c’est le maximum : cette grille est perdue.`;
+                suivante();
+              }
+            });
+            return b;
+          });
+          function dessine() {
+            cases.forEach((b, i) => b.classList.toggle("allumee", allumees[i]));
+            info.textContent = `Grille ${g + 1} / ${grilles.length} · ${coups} coup${coups > 1 ? "s" : ""} · solution la plus courte : ${opt} · maximum : ${limite}`;
+          }
+          function suivante() {
+            suite.replaceChildren(el("button", { class: "btn", type: "button", text: g + 1 < grilles.length ? "Grille suivante" : "Voir mon score", onclick: () => { g++; grille(); } }));
+          }
+          plateau.append(...cases);
+          zone.replaceChildren(info, plateau, msg, suite);
+          dessine();
+          voir(zone);
+        }
+        grille();
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Attrape les étoiles : déplace la hotte du doigt, attrape les étoiles, évite le charbon.
+    etoiles: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} point${Number(etat.meilleur) > 1 ? "s" : ""} d’étoiles` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const larg = Math.max(260, Math.min(zone.clientWidth || 320, 480)), haut = Math.max(300, Math.round(Math.min(larg * 1.3, (window.innerHeight || 700) - 130)));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cv = el("canvas", { class: "ciel-etoiles", width: Math.round(larg * dpr), height: Math.round(haut * dpr), style: `width:${larg}px;height:${haut}px` });
+        const ctx = cv.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const duree = (c.duree || 60) * 1000;
+        const v0 = c.vitesse || 170, accel = c.acceleration || 0.8;
+        const pCharbon = c.charbon || 0.28, pOr = c.or || 0.08;
+        const demi = 34, yHotte = haut - 46;
+        let x = larg / 2, score = 0, flash = 0, fini = false;
+        const objets = [];
+        const t0 = performance.now();
+        let prec = t0, prochain = t0 + 600;
+        const deplace = (e) => { const r = cv.getBoundingClientRect(); x = Math.max(demi, Math.min(larg - demi, e.clientX - r.left)); e.preventDefault(); };
+        cv.addEventListener("pointerdown", deplace);
+        cv.addEventListener("pointermove", deplace);
+        cv.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+        const info = el("p", { class: "chrono", text: "Attrape les étoiles !" });
+        function dessiner(maintenant) {
+          const ecoule = maintenant - t0;
+          const ciel = ctx.createLinearGradient(0, 0, 0, haut);
+          ciel.addColorStop(0, "#081236"); ciel.addColorStop(1, "#24387a");
+          ctx.fillStyle = ciel; ctx.fillRect(0, 0, larg, haut);
+          if (flash > 0) { ctx.fillStyle = `rgba(255,80,80,${flash})`; ctx.fillRect(0, 0, larg, haut); }
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (const o of objets) {
+            if (o.type === "charbon") {
+              ctx.fillStyle = "#15151c"; ctx.beginPath(); ctx.ellipse(o.x, o.y, 15, 12, 0.4, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#4a4a58"; ctx.beginPath(); ctx.ellipse(o.x - 5, o.y - 4, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill();
+            } else { ctx.font = `${o.type === "or" ? 32 : 26}px system-ui, sans-serif`; ctx.fillText(o.type === "or" ? "🌟" : "⭐", o.x, o.y); }
+          }
+          ctx.font = "50px system-ui, sans-serif"; ctx.fillText("🎅", x, yHotte - 4);
+          ctx.font = "34px system-ui, sans-serif"; ctx.fillText("🧺", x, yHotte + 16);
+          const reste = Math.max(0, Math.ceil((duree - ecoule) / 1000));
+          info.textContent = `⭐ ${score} · ⏱ ${reste} s`;
+        }
+        function image(maintenant) {
+          if (fini) return;
+          const dt = Math.min(0.05, (maintenant - prec) / 1000);
+          prec = maintenant;
+          const ecoule = maintenant - t0, f = Math.min(1, ecoule / duree);
+          if (maintenant >= prochain) {
+            const r = Math.random();
+            const type = r < pCharbon ? "charbon" : r < pCharbon + pOr ? "or" : "etoile";
+            objets.push({ type, x: 18 + Math.random() * (larg - 36), y: -20, v: v0 * (1 + accel * f) * (0.85 + Math.random() * 0.3) });
+            prochain = maintenant + (520 - 240 * f) * (0.7 + Math.random() * 0.6);
+          }
+          for (let i = objets.length - 1; i >= 0; i--) {
+            const o = objets[i];
+            o.y += o.v * dt;
+            if (o.y > yHotte - 10 && o.y < yHotte + 22 && Math.abs(o.x - x) < demi) {
+              objets.splice(i, 1);
+              if (o.type === "charbon") { score = Math.max(0, score - 3); flash = 0.45; window.Effets.erreur(); window.Effets.vibre(60); }
+              else { score += o.type === "or" ? 3 : 1; window.Effets.clochette(o.type === "or" ? 1320 : 990, 0.15); }
+            } else if (o.y > haut + 20) objets.splice(i, 1);
+          }
+          flash = Math.max(0, flash - dt * 1.5);
+          dessiner(maintenant);
+          if (ecoule >= duree) {
+            fini = true;
+            info.textContent = `Terminé : ${score} point${score > 1 ? "s" : ""} d’étoiles !`;
+            window.Effets.carillon();
+            setTimeout(() => outils.score({ valeur: score }).catch((e) => window.Effets.toast(e.message)), 1200);
+            return;
+          }
+          requestAnimationFrame(image);
+        }
+        zone.replaceChildren(info, cv);
+        voir(zone);
+        requestAnimationFrame(image);
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Mission d'équipe : un message codé avec trois familles de symboles. Chacune ne reçoit qu'une table.
+    equipe: (c, etat, outils) => {
+      const p = c.partie || {};
+      const table = p.table || {};
+      return [
+        c.intro ? el("p", { class: "texte-jeu", text: c.intro }) : null,
+        el("div", { class: "bloc-equipe" },
+          el("p", { class: "etiquette-bloc", text: p.titre || "Ta table secrète" }),
+          p.texte ? el("p", { class: "consigne", text: p.texte }) : null,
+          el("div", { class: "paires-equipe" }, Object.entries(table).sort((a, b) => a[1].localeCompare(b[1])).map(([s, l]) => el("span", { class: "paire-equipe" }, el("span", { class: "sym", text: s }), el("span", { text: "=" }), el("strong", { text: l }))))),
+        jeux.cryptogramme({ ...c, consigne: c.consigne_message, donnees: table, verifier: true }, etat, outils),
+      ];
+    },
+
+    // La grande finale : les lettres des flocons gagnés, à remettre dans l'ordre sur la grille à trous.
+    finale: (c, etat, outils) => {
+      const flocons = etat.flocons;
+      if (!flocons) return base(c);
+      const motif = c.motif || [];
+      const total = motif.reduce((a, b) => a + b, 0);
+      const cle = `finale-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}`;
+      const lettres = [];
+      flocons.forEach((f) => String(f.lettre || "").split("").forEach((l, k) => lettres.push({ l, id: `${f.numero}-${k}` })));
+      const enVrac = melange(lettres, 2412);
+      const ids = new Set(lettres.map((x) => x.id));
+      const lu = lireLocal(cle);
+      const places = Array.from({ length: total }, (_, i) => (lu && ids.has(lu[i]) ? lu[i] : null));
+      const manquants = flocons.filter((f) => !f.lettre);
+      const msg = message();
+      const zoneGrille = el("div", { class: "grille-finale" });
+      const zoneVrac = el("div", { class: "vrac-finale" });
+      const lettreDe = (id) => (lettres.find((x) => x.id === id) || {}).l || "";
+      let choisie = null;
+      function dessine() {
+        let k = 0;
+        zoneGrille.replaceChildren(...motif.map((lg) => el("div", { class: "mot-finale" }, Array.from({ length: lg }, () => {
+          const i = k++;
+          const b = el("button", { type: "button", class: `trou${places[i] ? " plein" : ""}${choisie === i ? " choisi" : ""}`, text: places[i] ? lettreDe(places[i]) : "", "aria-label": `Case ${i + 1}` });
+          b.addEventListener("click", () => {
+            if (etat.resolue) return;
+            if (places[i]) { places[i] = null; choisie = i; }
+            else choisie = choisie === i ? null : i;
+            ecrireLocal(cle, places); dessine();
+          });
+          return b;
+        }))));
+        const utilisees = new Set(places.filter(Boolean));
+        zoneVrac.replaceChildren(...enVrac.map((x) => el("button", { type: "button", class: "flocon-vrac", disabled: utilisees.has(x.id) || etat.resolue ? true : null, text: x.l, onclick: () => {
+          let i = choisie !== null && !places[choisie] ? choisie : places.findIndex((p) => !p);
+          if (i < 0) return;
+          places[i] = x.id;
+          choisie = null;
+          const suite = places.findIndex((p, j) => !p && j > i);
+          if (suite >= 0) choisie = suite;
+          ecrireLocal(cle, places); dessine();
+        } })));
+      }
+      async function verifier(texte) {
+        if (!texte.replace(/\s/g, "")) return;
+        try { const r = await outils.repondre(texte); if (!r.ok) erreurJeu(msg, r); }
+        catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
+      }
+      dessine();
+      if (etat.resolue) return [el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "🎁 Tu as trouvé la cachette !" }))];
+      const champ = el("input", { class: "champ", autocomplete: "off", autocapitalize: "characters", placeholder: "La phrase entière", "aria-label": "La phrase entière" });
+      return [
+        c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
+        el("p", { class: "etiquette-bloc", text: `Mes flocons : ${lettres.length} lettre${lettres.length > 1 ? "s" : ""} sur ${total}` }),
+        zoneVrac,
+        manquants.length ? el("div", { class: "manquants" },
+          el("p", { class: "consigne", text: `Il te manque ${manquants.length} flocon${manquants.length > 1 ? "s" : ""}. Tu peux en acheter (${etat.prix_flocon || 50} points chacun), ou chercher sans.` }),
+          el("div", { class: "rangee" }, manquants.map((f) => el("button", { type: "button", class: "btn secondaire petit", text: `❄ Case ${f.numero}`, onclick: async (e) => {
+            if (!confirm(`Acheter le flocon de la case ${f.numero} pour ${etat.prix_flocon || 50} points ?`)) return;
+            e.currentTarget.disabled = true;
+            try { await outils.flocon(f.numero); } catch (err) { window.Effets.toast(err.message); e.currentTarget.disabled = false; }
+          } })))) : null,
+        el("p", { class: "etiquette-bloc", style: "margin-top:16px", text: "La phrase cachée" }),
+        zoneGrille,
+        el("div", { class: "rangee centre", style: "margin-top:12px" },
+          el("button", { class: "btn secondaire", type: "button", text: "Tout effacer", onclick: () => { places.fill(null); choisie = null; ecrireLocal(cle, places); dessine(); } }),
+          el("button", { class: "btn", type: "button", text: "Vérifier la phrase", onclick: () => {
+            const manque = places.filter((x) => !x).length;
+            if (manque) { msg.className = "message erreur"; msg.textContent = `Il manque encore ${manque} lettre${manque > 1 ? "s" : ""}.`; return; }
+            verifier(places.map(lettreDe).join(""));
+          } })),
+        msg,
+        el("details", { class: "autre-saisie" }, el("summary", { text: "Il te manque des lettres ? Écris directement la phrase" }),
+          el("div", { class: "ligne-reponse" }, champ, el("button", { class: "btn", type: "button", text: "OK", onclick: () => verifier(champ.value) }))),
+      ];
+    },
   };
 
   // Les jeux qui ont leur propre façon de répondre (pas de champ « Ta réponse » en bas).
   function saisieIntegree(etat) {
     if (["liste", "essais", "score", "quiz", "defi"].includes(etat.type_score)) return true;
-    if (etat.mecanique === "cadenas" || etat.mecanique === "sudoku") return true;
+    if (["cadenas", "sudoku", "equipe", "mots_croises"].includes(etat.mecanique)) return true;
+    if (etat.mecanique === "finale" && etat.flocons) return true;
     if (etat.mecanique === "cryptogramme" && (etat.contenu || {}).verifier) return true;
     if (etat.mecanique === "escape") {
       const e = ((etat.contenu || {}).etapes || [])[etat.etape || 0];
@@ -955,10 +1536,11 @@
 
   // Mode test : oublie ce qui a été tapé localement pour une case (avant de la rejouer).
   function oublier(numero) {
-    for (const k of Object.keys(memoire)) if (k === `crypto-${numero}` || k.startsWith(`liste-${numero}-`)) delete memoire[k];
+    for (const k of Object.keys(memoire)) if (k === `crypto-${numero}` || k.startsWith(`liste-${numero}-`) || (k.startsWith("croises-") && k.endsWith(`-${numero}`))) delete memoire[k];
     try {
       const motif = new RegExp(`-${numero}-(junior|expert)$`);
       for (const k of Object.keys(localStorage)) if (/^(quiz|sudoku|logique)-/.test(k) && motif.test(k)) localStorage.removeItem(k);
+        if (/^(croises|finale)-/.test(k) && k.endsWith(`-${numero}`)) localStorage.removeItem(k);
       localStorage.removeItem(`crypto-${numero}`);
     } catch (e) {}
   }

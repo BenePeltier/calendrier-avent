@@ -372,6 +372,8 @@
       repondre: async (texte, item) => traiter(await rpc("cal_repondre", args({ p_reponse: texte, p_item: item === undefined ? null : item }))),
       essai: async (texte) => traiter(await rpc("cal_essai", args({ p_essai: texte }))),
       score: async (resultat) => traiter(await rpc("cal_score", args({ p_resultat: resultat }))),
+      // Finale : acheter le flocon d’une case non terminée, puis relire la case.
+      flocon: async (numero) => { await rpc("cal_flocon", { p_slug: slug, p_joueur: joueur, p_numero: numero }); return traiter(await rpc("cal_ouvrir", args())); },
     };
 
     function celebrer(r) {
@@ -419,7 +421,8 @@
           };
           valider.addEventListener("click", envoyer);
           champ.addEventListener("keydown", (e) => { if (e.key === "Enter") envoyer(); });
-          const libelle = d.mecanique === "escape" ? `Le mot qui ouvre le cadenas n° ${(d.etape || 0) + 1}` : "Quelle est la réponse ?";
+          const cc = d.contenu || {};
+          const libelle = d.mecanique !== "escape" ? "Quelle est la réponse ?" : (d.etape || 0) >= d.nb_etapes && cc.libelle_final ? cc.libelle_final : `${cc.libelle || "Le mot qui ouvre le cadenas n°"} ${(d.etape || 0) + 1}`;
           parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: libelle }),
             el("div", { class: "ligne-reponse" }, champ, valider), msg, blocIndices()));
         } else if (t === "enigme" || t === "liste") {
@@ -456,6 +459,7 @@
         }
         if (d.derniere && d.message_final) {
           parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "Un dernier message" }), el("p", { class: "texte-jeu", text: d.message_final })));
+          parties.push(el("button", { class: "btn plein", type: "button", text: "🏆 Voir mon score final", onclick: async () => { try { await charger(); } catch (e) {} panneauScore(); } }));
         }
       }
       zoneBas.replaceChildren(...parties);
