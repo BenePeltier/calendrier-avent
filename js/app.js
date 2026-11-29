@@ -454,7 +454,12 @@
           d.lettre ? el("div", { class: "flocon-gagne" }, el("span", { class: "lettre-flocon", text: d.lettre }), el("span", { text: "Flocon gagné !" })) : null);
         parties.push(resultat);
         // Une récompense cachée dans le jeu (par exemple un bon dans un coffre), révélée à la fin.
-        if (d.contenu && d.contenu.recompense) parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: d.contenu.recompense_titre || "🎁 Ta récompense" }), el("p", { class: "texte-jeu", text: d.contenu.recompense })));
+        const cr = d.contenu || {};
+        if (cr.recompense || (cr.recompense_images || []).length) {
+          parties.push(el("div", { class: "revelation" }, el("div", { class: "etiquette", text: cr.recompense_titre || "🎁 Ta récompense" }),
+            cr.recompense ? el("p", { class: "texte-jeu", text: cr.recompense }) : null,
+            (cr.recompense_images || []).map((src) => el("img", { class: "photo-recompense", src, alt: "Ta récompense" }))));
+        }
         if (t === "score" && d.tentatives < d.tentatives_max) {
           const n = d.tentatives_max - d.tentatives;
           parties.push(el("p", { class: "consigne centre-texte", text: `Tu peux rejouer pour battre ton record : encore ${n} tentative${n > 1 ? "s" : ""}.` }));

@@ -1016,3 +1016,20 @@ a.btn { text-decoration: none; }
 .trou.choisi { background: rgba(232, 196, 112, 0.45); }
 .autre-saisie { margin-top: 14px; color: var(--texte-doux); font-size: 14px; }
 .autre-saisie summary { cursor: pointer; }
+
+/* ------------------------------------------------------------ jeu de cartes et récompense en photo */
+.table-cartes { display: flex; gap: 16px; justify-content: center; margin: 14px 0; perspective: 600px; }
+.carte-jeu { position: relative; width: 96px; height: 136px; border-radius: 10px; background: #fffdf7; color: #1b1b2f; box-shadow: var(--ombre); display: flex; align-items: center; justify-content: center; font-weight: 900; }
+.carte-jeu.rouge { color: #c0392b; }
+.carte-jeu .coin { position: absolute; top: 6px; left: 8px; font-size: 17px; line-height: 1; }
+.carte-jeu .coin.bas { top: auto; left: auto; bottom: 6px; right: 8px; transform: rotate(180deg); }
+.carte-jeu .centre-carte { font-size: 46px; line-height: 1; }
+.carte-jeu.dos { background: repeating-linear-gradient(45deg, var(--bordeaux) 0 8px, #5c1622 8px 16px); border: 4px solid #fffdf7; }
+.carte-jeu.nouvelle { animation: retourne-carte 0.35s ease-out; }
+@keyframes retourne-carte { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+.tenue { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tenue li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--carte); font-size: 15px; transition: opacity 0.4s; }
+.tenue li.tombee { opacity: 0.35; text-decoration: line-through; }
+.tenue-emoji { font-size: 20px; }
+.photo-recompense { display: block; width: 100%; max-width: 420px; margin: 12px auto 0; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .carte-jeu.nouvelle { animation: none; } }

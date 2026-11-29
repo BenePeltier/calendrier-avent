@@ -184,7 +184,7 @@
 
   const jeux = {
     texte: (c) => base(c),
-    defi: (c) => [base(c), c.images && c.images.length ? null : el("p", { class: "consigne", text: "Les photos arrivent bientôt dans cette case." })],
+    defi: (c) => base(c),
 
     rebus: (c) => [
       c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
@@ -1424,6 +1424,82 @@
         zone.replaceChildren(info, cv);
         voir(zone);
         requestAnimationFrame(image);
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Plus ou moins avec un jeu de 52 cartes : la suivante sera-t-elle plus haute ou plus basse ?
+    // Chaque bonne réponse fait tomber une pièce de la liste « tenue » ; au bout de « vies » erreurs, la partie s'arrête.
+    cartes: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const tenue = c.tenue || [];
+      const objectif = c.objectif || tenue.length || 10;
+      const vies = c.vies || 3;
+      const NOMS = { 11: "V", 12: "D", 13: "R", 14: "A" };
+      const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+      function carte(k, nouvelle) {
+        if (!k) return el("div", { class: "carte-jeu dos", "aria-label": "Carte cachée" });
+        const nom = `${NOMS[k.v] || k.v}${k.s}`;
+        return el("div", { class: `carte-jeu${k.s === "♥" || k.s === "♦" ? " rouge" : ""}${nouvelle ? " nouvelle" : ""}`, "aria-label": nom },
+          el("span", { class: "coin", text: nom }), el("span", { class: "centre-carte", text: k.s }), el("span", { class: "coin bas", text: nom }));
+      }
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${pluriel(Number(etat.meilleur), "bonne réponse")}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${pluriel(restant, "tentative")})` : "Distribuer les cartes", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const paquet = hasard(["♠", "♥", "♦", "♣"].flatMap((s) => Array.from({ length: 13 }, (_, i) => ({ v: i + 2, s }))));
+        let pos = 0, bons = 0, erreurs = 0, fini = false, occupe = false;
+        const info = el("p", { class: "chrono" });
+        const table = el("div", { class: "table-cartes" });
+        const msg = el("p", { class: "message centre-texte", role: "status" });
+        const liste = el("ul", { class: "tenue" }, tenue.map((t) => el("li", {}, el("span", { class: "tenue-emoji", text: t.e }), el("span", { text: t.n }))));
+        const haut = el("button", { class: "btn", type: "button", text: "⬆ Plus haute" });
+        const bas = el("button", { class: "btn", type: "button", text: "⬇ Plus basse" });
+        const majInfo = () => { info.textContent = `${"❤️".repeat(vies - erreurs)}${"🖤".repeat(erreurs)} · ${bons} sur ${objectif}`; };
+        function terminer() {
+          fini = true; haut.disabled = bas.disabled = true;
+          msg.className = "message centre-texte";
+          msg.textContent = bons >= objectif ? (c.fin_gagne || "Gagné !") : `${c.fin_perdu || "Je me rhabille…"} ${pluriel(bons, "bonne réponse")}.`;
+          window.Effets.carillon();
+          setTimeout(() => outils.score({ valeur: bons }).catch((e) => window.Effets.toast(e.message)), 2200);
+        }
+        function choisir(plusHaute) {
+          if (fini || occupe) return;
+          occupe = true;
+          const a = paquet[pos], b = paquet[pos + 1];
+          const ok = b.v === a.v || (plusHaute ? b.v > a.v : b.v < a.v);
+          table.replaceChildren(carte(a), carte(b, true));
+          if (ok) {
+            bons++;
+            const t = tenue[bons - 1];
+            if (t && liste.children[bons - 1]) liste.children[bons - 1].classList.add("tombee");
+            msg.className = "message centre-texte succes";
+            msg.textContent = `${b.v === a.v ? "Égalité, je te l’accorde. " : ""}${t ? `${t.e} ${t.phrase || t.n}` : "Bien vu !"}`;
+            window.Effets.clochette(880, 0.25); window.Effets.vibre(15);
+          } else {
+            erreurs++;
+            msg.className = "message centre-texte erreur";
+            msg.textContent = c.message_erreur || "Raté !";
+            window.Effets.erreur(); window.Effets.vibre([40, 40, 40]);
+          }
+          majInfo();
+          setTimeout(() => {
+            pos++;
+            if (bons >= objectif || erreurs >= vies || pos >= paquet.length - 1) { terminer(); return; }
+            table.replaceChildren(carte(paquet[pos]), carte(null));
+            occupe = false;
+          }, 1300);
+        }
+        haut.addEventListener("click", () => choisir(true));
+        bas.addEventListener("click", () => choisir(false));
+        table.replaceChildren(carte(paquet[0]), carte(null));
+        zone.replaceChildren(info, table, el("div", { class: "rangee centre" }, haut, bas), msg, tenue.length ? liste : null);
+        majInfo(); voir(zone);
       }
       accueil();
       return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];

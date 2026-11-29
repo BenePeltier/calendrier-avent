@@ -238,6 +238,10 @@ begin
     n := jsonb_array_length(cont->'parties');
     cont := (cont - 'parties') || jsonb_build_object('partie', cont->'parties'->(coalesce(ordre, 0) % n));
   end if;
+  -- Une récompense cachée (texte ou photo) n'est envoyée qu'une fois le jeu terminé.
+  if not fini then
+    cont := cont - 'recompense' - 'recompense_images';
+  end if;
   return jsonb_build_object(
     'numero', c.numero,
     'titre', c.titre,

@@ -22,7 +22,7 @@
     cadenas: "Cadenas à code", motsmeles: "Mots mêlés", puzzle: "Puzzle photo", audio: "Sons", t9: "Vieux téléphone", finale: "Grande finale",
     grille_logique: "Enquête (grille logique)", simon: "Simon des clochettes", sudoku: "Sudoku", taquin: "Taquin (photo à reformer)",
     mots_croises: "Mots croisés", intrus: "Trouve l’intrus", compte: "Le compte est bon", bougies: "Bougies magiques", etoiles: "Attrape les étoiles",
-    equipe: "Mission d’équipe (une table chacune)",
+    equipe: "Mission d’équipe (une table chacune)", cartes: "Jeu de cartes (plus ou moins)",
   };
   const TYPES = { enigme: "Énigme (une réponse)", liste: "Liste (plusieurs réponses)", essais: "Essais corrigés", score: "Jeu à score", quiz: "Quiz", defi: "Défi validé à la main" };
   const NIVEAUX = { junior: "Junior", expert: "Expert" };
@@ -366,20 +366,24 @@
     const preparation = el("input", { class: "champ", value: c.preparation || "", placeholder: "Note pour toi (ce qu’il faut préparer)" });
     const aCompleter = el("input", { type: "checkbox", checked: c.a_completer });
 
-    // Photos ajoutées aux deux niveaux (contenu.images)
+    // Photos ajoutées aux deux niveaux : contenu.images, ou contenu.recompense_images quand le jeu cache une récompense
+    // (elles ne sont alors envoyées au joueur qu'une fois le jeu terminé).
     const photos = el("div");
+    const champPhotos = () => (vs.expert.contenu.recompense !== undefined || vs.junior.contenu.recompense !== undefined ? "recompense_images" : "images");
     function dessinerPhotos() {
-      const imgs = vs.expert.contenu.images || vs.junior.contenu.images || [];
+      const cle = champPhotos();
+      const imgs = vs.expert.contenu[cle] || vs.junior.contenu[cle] || [];
       const entree = el("input", { type: "file", accept: "image/*", multiple: true, class: "champ" });
       entree.addEventListener("change", async () => {
         const nouvelles = [];
         for (const fi of entree.files) nouvelles.push(await compresserImage(fi));
-        for (const n of Object.keys(vs)) vs[n].contenu.images = [...(vs[n].contenu.images || []), ...nouvelles];
+        for (const n of Object.keys(vs)) vs[n].contenu[cle] = [...(vs[n].contenu[cle] || []), ...nouvelles];
         majJson(); dessinerPhotos();
       });
-      photos.replaceChildren(el("label", { text: "Photos affichées dans le jeu (pour les deux niveaux)" }), entree,
+      const libelle = cle === "images" ? "Photos affichées dans le jeu (pour les deux niveaux)" : "Photo cachée dans la récompense (dévoilée seulement une fois le jeu fini)";
+      photos.replaceChildren(el("label", { text: libelle }), entree,
         el("div", { class: "vignettes" }, imgs.map((src, i) => el("div", { class: "vignette" }, el("img", { src, alt: "" }),
-          el("button", { type: "button", "aria-label": "Retirer", text: "✕", onclick: () => { for (const n of Object.keys(vs)) (vs[n].contenu.images || []).splice(i, 1); majJson(); dessinerPhotos(); } })))));
+          el("button", { type: "button", "aria-label": "Retirer", text: "✕", onclick: () => { for (const n of Object.keys(vs)) (vs[n].contenu[cle] || []).splice(i, 1); majJson(); dessinerPhotos(); } })))));
     }
 
     // Une zone par niveau, en JSON pour les données du jeu.
