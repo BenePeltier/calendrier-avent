@@ -501,6 +501,21 @@
     const debut = el("input", { class: "champ", type: "date", value: o.date_debut });
     const heure = el("input", { class: "champ", type: "time", value: (o.heure_ouverture || "07:00").slice(0, 5) });
     const final = el("textarea", { class: "champ", style: "min-height:140px" }); final.value = o.message_final || "";
+    // Bon cadeau : montant maximum et points qui le donnent (vide = score parfait), avec un aperçu pour chaque joueuse.
+    const eurosMax = el("input", { class: "champ", type: "number", inputmode: "numeric", min: "0", value: o.euros_max ?? "" });
+    const pointsMax = el("input", { class: "champ", type: "number", inputmode: "numeric", min: "1", value: o.points_pour_max ?? "", placeholder: "score parfait" });
+    const parfait = 100 * (o.nb_cases || 24) + donnees.cases.reduce((t, c) => t + (c.bonus_equipe || 0), 0);
+    const apercuBon = el("p", { class: "consigne" });
+    const espaces = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, "\u202f");
+    function majBon() {
+      const m = parseInt(eurosMax.value, 10), pm = parseInt(pointsMax.value, 10) || parfait;
+      if (!m) { apercuBon.textContent = "Sans montant, {euros} reste tel quel dans le message."; return; }
+      const euros = (t) => Math.min(m, Math.round((m * Math.max(t, 0)) / pm));
+      const vraies = donnees.joueurs.filter((j) => !j.test);
+      apercuBon.textContent = `${espaces(pm)} points donnent ${m}\u00a0€ (arrondi à l’euro, jamais plus de ${m}\u00a0€). Aujourd’hui : `
+        + (vraies.map((j) => `${j.prenom} ${espaces(j.total || 0)} point${(j.total || 0) >= 2 ? "s" : ""} → ${euros(j.total || 0)}\u00a0€`).join(", ") || "aucune joueuse") + ".";
+    }
+    eurosMax.addEventListener("input", majBon); pointsMax.addEventListener("input", majBon); majBon();
     const classement = el("input", { type: "checkbox", checked: o.classement_visible });
     const paliers = (o.paliers || []).map((p) => ({ nom: el("input", { class: "champ", value: p.nom }), points: el("input", { class: "champ", type: "number", inputmode: "numeric", value: p.points }) }));
     const joueuses = donnees.joueurs.map((j) => ({
@@ -526,6 +541,7 @@
       try {
         await rpc("adm_maj_occasion", { p_slug: slug, p_pin: pin, p_data: {
           titre: titre.value, date_debut: debut.value, heure_ouverture: heure.value, message_final: final.value,
+          euros_max: eurosMax.value.trim(), points_pour_max: pointsMax.value.trim(),
           classement_visible: classement.checked,
           ...(fondChange ? { image_fond: fond || "" } : {}),
           paliers: paliers.map((p) => ({ nom: p.nom.value.trim() || "Palier", points: parseInt(p.points.value, 10) || 0 })).sort((a, b) => a.points - b.points),
@@ -555,6 +571,9 @@
         el("label", { text: "Titre du calendrier" }), titre,
         el("div", { class: "deux" }, el("div", {}, el("label", { text: "Premier jour" }), debut), el("div", {}, el("label", { text: "Heure d’ouverture" }), heure)),
         el("label", { text: "Message final (affiché le 24 à la fin de la finale)" }), final,
+        el("p", { class: "consigne", text: "Dans le message, {prenom}, {points} et {euros} sont remplacés pour chaque joueuse : son prénom, son total de points et le montant de son bon." }),
+        el("div", { class: "deux" }, el("div", {}, el("label", { text: "Bon cadeau : montant maximum (€)" }), eurosMax), el("div", {}, el("label", { text: "Points pour ce maximum" }), pointsMax)),
+        apercuBon,
         el("div", { class: "actions" }, enregistrer), msg),
       el("button", { class: "btn secondaire plein", type: "button", text: "Se déconnecter", onclick: () => { try { sessionStorage.removeItem(`cal-pin-${slug}`); } catch (e) {} pin = null; ecranConnexion(); } }));
   }

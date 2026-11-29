@@ -94,6 +94,10 @@ alter table public.progression   enable row level security;
 -- Image cachée derrière les portes : chaque case terminée en dévoile un morceau.
 alter table public.occasion add column if not exists image_fond text;
 
+-- Bon cadeau : le message final peut annoncer un montant en euros calculé sur les points de chaque joueuse.
+alter table public.occasion add column if not exists euros_max int;        -- montant maximum du bon (null = pas de bon)
+alter table public.occasion add column if not exists points_pour_max int;  -- points qui donnent ce maximum (null = score parfait)
+
 -- Cadeaux surprise : l'organisatrice les déclenche quand elle veut, pour une personne ou pour tout le monde.
 create table if not exists public.surprise (
   id          uuid primary key default gen_random_uuid(),
@@ -227,6 +231,21 @@ language sql stable security definer set search_path = public as $$
   where p.joueur_id = p_joueur and c.occasion_id = o.id
 $$;
 
+-- Message final de la joueuse : {prenom}, {points} et {euros} sont remplacés.
+-- Euros = montant maximum × points ÷ points pour le maximum, arrondi à l'euro, sans dépasser le maximum.
+create or replace function public._message_final(o public.occasion, p_joueur uuid) returns text
+language sql stable security definer set search_path = public as $$
+  with t as (
+    select greatest(public._total(o, p_joueur), 0) as total,
+           coalesce(o.points_pour_max,
+                    100 * o.nb_cases + (select coalesce(sum(cb.bonus_equipe), 0) from public.case_jour cb where cb.occasion_id = o.id)) as pmax)
+  select replace(replace(replace(o.message_final,
+           '{prenom}', coalesce((select j.prenom from public.joueur j where j.id = p_joueur), '')),
+           '{points}', regexp_replace(t.total::text, '(\d)(?=(\d{3})+$)', '\1 ', 'g')),
+           '{euros}', coalesce(least(o.euros_max, round(o.euros_max * t.total::numeric / nullif(t.pmax, 0)))::int::text || ' €', '{euros}'))
+  from t
+$$;
+
 create or replace function public._etat_case(o public.occasion, c public.case_jour, v public.case_variante,
                                              p public.progression, p_joueur uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -281,7 +300,7 @@ begin
                   case when c.type_score = 'essais' then to_jsonb(v.reponses[1])
                        else (select jsonb_agg(x->0) from jsonb_array_elements(v.items) x) end end,
     'derniere', c.numero = o.nb_cases,
-    'message_final', case when fini and c.numero = o.nb_cases then o.message_final end
+    'message_final', case when fini and c.numero = o.nb_cases then public._message_final(o, p_joueur) end
   );
 end $$;
 
@@ -622,6 +641,8 @@ begin
     date_debut         = coalesce((p_data->>'date_debut')::date, date_debut),
     heure_ouverture    = coalesce((p_data->>'heure_ouverture')::time, heure_ouverture),
     message_final      = case when p_data ? 'message_final' then p_data->>'message_final' else message_final end,
+    euros_max          = case when p_data ? 'euros_max' then nullif(p_data->>'euros_max', '')::int else euros_max end,
+    points_pour_max    = case when p_data ? 'points_pour_max' then nullif(p_data->>'points_pour_max', '')::int else points_pour_max end,
     paliers            = coalesce(p_data->'paliers', paliers),
     classement_visible = coalesce((p_data->>'classement_visible')::boolean, classement_visible),
     image_fond         = case when p_data ? 'image_fond' then nullif(p_data->>'image_fond', '') else image_fond end
@@ -752,6 +773,7 @@ revoke all on function public._case_ouverte(public.occasion, uuid, int) from pub
 revoke all on function public._variante(public.case_jour, uuid) from public, anon, authenticated;
 revoke all on function public._points_reflexion(public.occasion, public.case_jour, public.case_variante, public.progression, timestamptz) from public, anon, authenticated;
 revoke all on function public._total(public.occasion, uuid) from public, anon, authenticated;
+revoke all on function public._message_final(public.occasion, uuid) from public, anon, authenticated;
 revoke all on function public._etat_case(public.occasion, public.case_jour, public.case_variante, public.progression, uuid) from public, anon, authenticated;
 revoke all on function public._prendre(text, uuid, int) from public, anon, authenticated;
 revoke all on function public.cal_etat(text, uuid) from public;
