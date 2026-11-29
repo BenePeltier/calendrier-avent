@@ -1368,6 +1368,8 @@
     etoiles: (c, etat, outils) => {
       const zone = el("div");
       const restant = etat.tentatives_max - etat.tentatives;
+      // Personnage : une image détourée (c.images[0], PNG transparent) ou, à défaut, un émoji (c.personnage).
+      const perso = c.images && c.images[0] ? Object.assign(new Image(), { src: c.images[0] }) : null;
       function accueil() {
         const parts = [];
         if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} point${Number(etat.meilleur) > 1 ? "s" : ""} d’étoiles` }));
@@ -1406,8 +1408,14 @@
               ctx.fillStyle = "#4a4a58"; ctx.beginPath(); ctx.ellipse(o.x - 5, o.y - 4, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill();
             } else { ctx.font = `${o.type === "or" ? 32 : 26}px system-ui, sans-serif`; ctx.fillText(o.type === "or" ? "🌟" : "⭐", o.x, o.y); }
           }
-          ctx.font = "50px system-ui, sans-serif"; ctx.fillText(c.personnage || "🎅", x, yHotte - 4);
-          ctx.font = "34px system-ui, sans-serif"; ctx.fillText("🧺", x, yHotte + 16);
+          if (perso && perso.complete && perso.naturalWidth) {
+            const h = 68, w = (h * perso.naturalWidth) / perso.naturalHeight;
+            ctx.drawImage(perso, x - w / 2, yHotte - 54, w, h);
+            ctx.font = "42px system-ui, sans-serif"; ctx.fillText("🧺", x, yHotte + 18);
+          } else {
+            ctx.font = "50px system-ui, sans-serif"; ctx.fillText(c.personnage || "🎅", x, yHotte - 4);
+            ctx.font = "34px system-ui, sans-serif"; ctx.fillText("🧺", x, yHotte + 16);
+          }
           const reste = Math.max(0, Math.ceil((duree - ecoule) / 1000));
           info.textContent = `⭐ ${score} · ⏱ ${reste} s`;
         }
