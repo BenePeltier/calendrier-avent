@@ -311,6 +311,7 @@ begin
     'type', o.type,
     'theme', o.theme,
     'nb_cases', o.nb_cases,
+    'flocons', exists (select 1 from public.case_jour cf where cf.occasion_id = o.id and cf.lettre is not null),
     'maintenant', now(),
     'paliers', o.paliers,
     'prix_flocon', o.prix_flocon,

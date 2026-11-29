@@ -336,7 +336,7 @@
         el("p", { class: "texte-jeu", style: "margin-top:12px", text: prochain ? `Encore ${pts(prochain.points - total)} pour « ${prochain.nom} ».` : (paliers.length ? "Tous les paliers sont atteints. Bravo !" : "") })),
       etat.classement ? el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Les scores de la famille" }),
         el("ol", { class: "classement" }, etat.classement.map((x) => el("li", { class: x.prenom === etat.moi.prenom ? "moi" : null }, el("span", { text: x.prenom }), el("strong", { text: fmtNombre.format(x.total) }))))) : null,
-      el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Mes flocons" }),
+      etat.flocons === false ? null : el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Mes flocons" }),
         el("p", { class: "consigne", text: "Chaque jeu terminé donne un flocon et sa lettre. Garde-les précieusement : ils serviront le 24." }),
         el("div", { class: "flocons" }, lettres.map((c) => el("div", { class: `flocon ${c.lettre ? "gagne" : ""}`, title: `Case ${c.numero}` },
           el("span", { class: "lettre-flocon", text: c.lettre || "❄" }), el("span", { class: "jour-flocon", text: c.numero }))))),
