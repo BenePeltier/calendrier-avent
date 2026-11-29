@@ -1044,4 +1044,4 @@ a.btn { text-decoration: none; }
 .cadre-diff img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rond-diff { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #39e07a; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .rond-diff.manque { border-color: var(--erreur); border-style: dashed; }
-.croix-diff { position: absolute; transform: translate(-50%, -50%); color: var(--erreur); font-weight: 900; font-size: 22px; line-height: 1; pointer-events: none; text-shadow: 0 0 4px #000; }
+.croix-diff { position: absolute; transform: translate(-50%, -50%); color: var(--erreur); font-weight: 900; font-size: 18px; white-space: nowrap; line-height: 1; pointer-events: none; text-shadow: 0 0 4px #000; }

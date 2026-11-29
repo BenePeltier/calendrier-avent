@@ -1526,54 +1526,71 @@
       return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
     },
 
-    // Le jeu des différences : deux images (l'originale et la retouchée), des zones à toucher (x, y, r en % de la largeur).
+    // Le jeu des différences : deux images (l'originale et la retouchée) et des zones à toucher, en % de la largeur :
+    // un rond {x, y, r} ou un rectangle {x, y, l, h} (centre, largeur, hauteur). Chaque erreur coûte c.penalite secondes.
+    // Les différences manquées ne sont montrées qu'après la dernière tentative.
     differences: (c, etat, outils) => {
       const zone = el("div");
       const restant = etat.tentatives_max - etat.tentatives;
       const zones = c.zones || [];
       const [srcA, srcB] = c.images || [];
       const duree = c.duree || 180;
+      const penalite = c.penalite === undefined ? 5 : c.penalite;
+      const marge = c.marge === undefined ? 3 : c.marge;
       if (!srcA || !srcB || !zones.length) return [base(c), el("p", { class: "consigne", text: "Les images arrivent bientôt dans cette case." })];
+      // Distance d'un point au bord de la zone (négative à l'intérieur).
+      const ecart = (z, x, y) => (z.l ? Math.max(Math.abs(x - z.x) - z.l / 2, Math.abs(y - z.y) - z.h / 2) : Math.hypot(x - z.x, y - z.y) - z.r);
       function accueil() {
         const parts = [];
         if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} différence${Number(etat.meilleur) > 1 ? "s" : ""} sur ${zones.length}` }));
-        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? "Rejouer" : "Commencer", onclick: partie })));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
         zone.replaceChildren(...parts);
       }
       function partie() {
         const trouvees = new Set();
+        const derniere = restant <= 1;
         let fini = false;
-        const fin = performance.now() + duree * 1000;
+        let fin = performance.now() + duree * 1000;
         const info = el("p", { class: "chrono" });
         const cadres = [srcA, srcB].map((src, k) => el("div", { class: "cadre-diff" }, el("img", { src, alt: k ? "Image à fouiller" : "Image d’origine", draggable: "false" })));
         const majInfo = () => { info.textContent = `⏱ ${Math.max(0, Math.ceil((fin - performance.now()) / 1000))} s · ${trouvees.size} sur ${zones.length}`; };
         // Hauteur de l'image rapportée à sa largeur (les zones sont en % de la largeur).
         const ratio = (cadre) => { const img = cadre.querySelector("img"); return img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : cadre.clientHeight / cadre.clientWidth || 1; };
-        const rond = (cadre, z, classe) => el("span", { class: classe, style: `left:${z.x}%;top:${z.y / ratio(cadre)}%;width:${2 * z.r}%;` });
+        const rond = (cadre, z, classe) => {
+          const r = ratio(cadre);
+          const taille = z.l ? `width:${z.l}%;height:${z.h / r}%;aspect-ratio:auto;border-radius:14px;` : `width:${2 * z.r}%;`;
+          return el("span", { class: classe, style: `left:${z.x}%;top:${z.y / r}%;${taille}` });
+        };
         function marque(i) {
           for (const cadre of cadres) cadre.append(rond(cadre, zones[i], "rond-diff"));
         }
         function terminer() {
           if (fini) return;
           fini = true; clearInterval(tic);
-          zones.forEach((z, i) => { if (!trouvees.has(i)) for (const cadre of cadres) cadre.append(rond(cadre, z, "rond-diff manque")); });
-          info.textContent = trouvees.size === zones.length ? `Bravo, les ${zones.length} différences !` : `Temps écoulé : ${trouvees.size} sur ${zones.length}.`;
+          const manquees = zones.length - trouvees.size;
+          if (derniere) zones.forEach((z, i) => { if (!trouvees.has(i)) for (const cadre of cadres) cadre.append(rond(cadre, z, "rond-diff manque")); });
+          info.textContent = !manquees ? `Bravo, les ${zones.length} différences !`
+            : `Temps écoulé : ${trouvees.size} sur ${zones.length}.` + (derniere ? "" : ` Les ${manquees} autres restent cachées pour ta prochaine tentative.`);
           window.Effets.carillon();
-          setTimeout(() => outils.score({ valeur: trouvees.size }).catch((e) => window.Effets.toast(e.message)), 2500);
+          setTimeout(() => outils.score({ valeur: trouvees.size }).catch((e) => window.Effets.toast(e.message)), derniere ? 6000 : 3000);
         }
         for (const cadre of cadres) {
           cadre.addEventListener("click", (e) => {
             if (fini) return;
             const r = cadre.getBoundingClientRect();
             const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.width) * 100;
-            const i = zones.findIndex((z, k) => !trouvees.has(k) && Math.hypot(z.x - x, z.y - y) <= z.r + 3);
+            let i = -1, meilleur = marge;
+            zones.forEach((z, k) => { const d = ecart(z, x, y); if (d <= meilleur) { meilleur = d; i = k; } });
+            if (i >= 0 && trouvees.has(i)) return; // déjà trouvée : rien ne se passe
             if (i >= 0) {
               trouvees.add(i); marque(i); window.Effets.clochette(880, 0.25); window.Effets.vibre(15); majInfo();
               if (trouvees.size === zones.length) terminer();
             } else {
               window.Effets.erreur(); window.Effets.vibre([40, 40, 40]);
-              const croix = el("span", { class: "croix-diff", text: "✕", style: `left:${x}%;top:${(y * r.width) / r.height}%` });
-              cadre.append(croix); setTimeout(() => croix.remove(), 600);
+              fin -= penalite * 1000; majInfo();
+              const croix = el("span", { class: "croix-diff", text: penalite ? `✕ −${penalite} s` : "✕", style: `left:${x}%;top:${(y * r.width) / r.height}%` });
+              cadre.append(croix); setTimeout(() => croix.remove(), 700);
+              if (performance.now() >= fin) terminer();
             }
           });
         }
