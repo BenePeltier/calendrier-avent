@@ -1129,7 +1129,7 @@
           const cible = Math.floor(Math.random() * n * n);
           plateau.style.setProperty("--n", n);
           plateau.replaceChildren(...Array.from({ length: n * n }, (_, i) => {
-            const b = el("button", { type: "button", class: `intrus-case${i === cible && miroir ? " miroir" : ""}`, "aria-label": `Case ${i + 1}` }, el("span", { text: i === cible ? autre : normal }));
+            const b = el("button", { type: "button", class: `intrus-case${i === cible && miroir ? " retourne" : ""}`, "aria-label": `Case ${i + 1}` }, el("span", { text: i === cible ? autre : normal }));
             b.addEventListener("click", () => {
               if (fini) return;
               if (i === cible) { trouves++; window.Effets.vibre(15); window.Effets.clochette(880, 0.25); grille(); majTemps(); }
@@ -1406,7 +1406,7 @@
               ctx.fillStyle = "#4a4a58"; ctx.beginPath(); ctx.ellipse(o.x - 5, o.y - 4, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill();
             } else { ctx.font = `${o.type === "or" ? 32 : 26}px system-ui, sans-serif`; ctx.fillText(o.type === "or" ? "🌟" : "⭐", o.x, o.y); }
           }
-          ctx.font = "50px system-ui, sans-serif"; ctx.fillText("🎅", x, yHotte - 4);
+          ctx.font = "50px system-ui, sans-serif"; ctx.fillText(c.personnage || "🎅", x, yHotte - 4);
           ctx.font = "34px system-ui, sans-serif"; ctx.fillText("🧺", x, yHotte + 16);
           const reste = Math.max(0, Math.ceil((duree - ecoule) / 1000));
           info.textContent = `⭐ ${score} · ⏱ ${reste} s`;
@@ -1520,6 +1520,65 @@
         bas.addEventListener("click", () => choisir(false));
         table.replaceChildren(carte(paquet[0]), carte(null));
         zone.replaceChildren(info, table, el("div", { class: "rangee centre" }, haut, bas), msg, tenue.length ? liste : null);
+        majInfo(); voir(zone);
+      }
+      accueil();
+      return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
+    },
+
+    // Le jeu des différences : deux images (l'originale et la retouchée), des zones à toucher (x, y, r en % de la largeur).
+    differences: (c, etat, outils) => {
+      const zone = el("div");
+      const restant = etat.tentatives_max - etat.tentatives;
+      const zones = c.zones || [];
+      const [srcA, srcB] = c.images || [];
+      const duree = c.duree || 180;
+      if (!srcA || !srcB || !zones.length) return [base(c), el("p", { class: "consigne", text: "Les images arrivent bientôt dans cette case." })];
+      function accueil() {
+        const parts = [];
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} différence${Number(etat.meilleur) > 1 ? "s" : ""} sur ${zones.length}` }));
+        if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? "Rejouer" : "Commencer", onclick: partie })));
+        zone.replaceChildren(...parts);
+      }
+      function partie() {
+        const trouvees = new Set();
+        let fini = false;
+        const fin = performance.now() + duree * 1000;
+        const info = el("p", { class: "chrono" });
+        const cadres = [srcA, srcB].map((src, k) => el("div", { class: "cadre-diff" }, el("img", { src, alt: k ? "Image à fouiller" : "Image d’origine", draggable: "false" })));
+        const majInfo = () => { info.textContent = `⏱ ${Math.max(0, Math.ceil((fin - performance.now()) / 1000))} s · ${trouvees.size} sur ${zones.length}`; };
+        // Hauteur de l'image rapportée à sa largeur (les zones sont en % de la largeur).
+        const ratio = (cadre) => { const img = cadre.querySelector("img"); return img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : cadre.clientHeight / cadre.clientWidth || 1; };
+        const rond = (cadre, z, classe) => el("span", { class: classe, style: `left:${z.x}%;top:${z.y / ratio(cadre)}%;width:${2 * z.r}%;` });
+        function marque(i) {
+          for (const cadre of cadres) cadre.append(rond(cadre, zones[i], "rond-diff"));
+        }
+        function terminer() {
+          if (fini) return;
+          fini = true; clearInterval(tic);
+          zones.forEach((z, i) => { if (!trouvees.has(i)) for (const cadre of cadres) cadre.append(rond(cadre, z, "rond-diff manque")); });
+          info.textContent = trouvees.size === zones.length ? `Bravo, les ${zones.length} différences !` : `Temps écoulé : ${trouvees.size} sur ${zones.length}.`;
+          window.Effets.carillon();
+          setTimeout(() => outils.score({ valeur: trouvees.size }).catch((e) => window.Effets.toast(e.message)), 2500);
+        }
+        for (const cadre of cadres) {
+          cadre.addEventListener("click", (e) => {
+            if (fini) return;
+            const r = cadre.getBoundingClientRect();
+            const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.width) * 100;
+            const i = zones.findIndex((z, k) => !trouvees.has(k) && Math.hypot(z.x - x, z.y - y) <= z.r + 3);
+            if (i >= 0) {
+              trouvees.add(i); marque(i); window.Effets.clochette(880, 0.25); window.Effets.vibre(15); majInfo();
+              if (trouvees.size === zones.length) terminer();
+            } else {
+              window.Effets.erreur(); window.Effets.vibre([40, 40, 40]);
+              const croix = el("span", { class: "croix-diff", text: "✕", style: `left:${x}%;top:${(y * r.width) / r.height}%` });
+              cadre.append(croix); setTimeout(() => croix.remove(), 600);
+            }
+          });
+        }
+        const tic = setInterval(() => { majInfo(); if (performance.now() >= fin) terminer(); }, 250);
+        zone.replaceChildren(info, el("div", { class: "deux-images" }, cadres));
         majInfo(); voir(zone);
       }
       accueil();

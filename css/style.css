@@ -968,7 +968,7 @@ a.btn { text-decoration: none; }
 /* Trouve l'intrus */
 .intrus { --n: 3; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; max-width: 400px; margin: 0 auto; }
 .intrus-case { aspect-ratio: 1; padding: 0; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: calc((min(100vw, 440px) - 100px) / var(--n) * 0.55); line-height: 1; display: grid; place-items: center; min-width: 0; overflow: hidden; }
-.intrus-case.miroir span { display: inline-block; transform: scaleX(-1); }
+.intrus-case.retourne span { display: inline-block; transform: scaleX(-1); }
 .intrus-case.rate { background: rgba(255, 143, 143, 0.35); animation: tremble 0.3s; }
 .intrus.fini { opacity: 0.45; pointer-events: none; }
 @keyframes tremble { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -1039,3 +1039,9 @@ a.btn { text-decoration: none; }
 .carte-tiree .texte-jeu { color: var(--nuit-1); margin: 6px 0 0; }
 .carte-tiree.nouvelle { animation: retourne-carte 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .carte-tiree.nouvelle { animation: none; } }
+.deux-images { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
+.cadre-diff { position: relative; border-radius: 10px; overflow: hidden; line-height: 0; touch-action: manipulation; cursor: crosshair; }
+.cadre-diff img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rond-diff { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #39e07a; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.rond-diff.manque { border-color: var(--erreur); border-style: dashed; }
+.croix-diff { position: absolute; transform: translate(-50%, -50%); color: var(--erreur); font-weight: 900; font-size: 22px; line-height: 1; pointer-events: none; text-shadow: 0 0 4px #000; }

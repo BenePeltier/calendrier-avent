@@ -22,7 +22,7 @@
     cadenas: "Cadenas à code", motsmeles: "Mots mêlés", puzzle: "Puzzle photo", audio: "Sons", t9: "Vieux téléphone", finale: "Grande finale",
     grille_logique: "Enquête (grille logique)", simon: "Simon des clochettes", sudoku: "Sudoku", taquin: "Taquin (photo à reformer)",
     mots_croises: "Mots croisés", intrus: "Trouve l’intrus", compte: "Le compte est bon", bougies: "Bougies magiques", etoiles: "Attrape les étoiles",
-    equipe: "Mission d’équipe (une table chacune)", cartes: "Jeu de cartes (plus ou moins)",
+    equipe: "Mission d’équipe (une table chacune)", cartes: "Jeu de cartes (plus ou moins)", differences: "Jeu des différences",
   };
   const TYPES = { enigme: "Énigme (une réponse)", liste: "Liste (plusieurs réponses)", essais: "Essais corrigés", score: "Jeu à score", quiz: "Quiz", defi: "Défi validé à la main" };
   const NIVEAUX = { junior: "Junior", expert: "Expert" };
