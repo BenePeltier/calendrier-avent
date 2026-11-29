@@ -184,7 +184,27 @@
 
   const jeux = {
     texte: (c) => base(c),
-    defi: (c) => base(c),
+    defi: (c) => {
+      if (!c.tirage || !(c.tirage.cartes || []).length) return base(c);
+      const t = c.tirage, cartes = t.cartes;
+      const suite = t.ordre === "suite";
+      let pioche = [], k = 0;
+      const carte = el("div", { class: "carte-tiree", "aria-live": "polite" });
+      const compteur = el("p", { class: "consigne centre-texte", style: "margin:6px 0 0" });
+      const bouton = el("button", { class: "btn", type: "button", text: t.bouton || "Tirer une carte" });
+      bouton.addEventListener("click", () => {
+        let x;
+        if (suite) { x = cartes[k % cartes.length]; k++; }
+        else { if (!pioche.length) pioche = hasard(cartes); x = pioche.pop(); k++; }
+        const o = typeof x === "string" ? { texte: x } : x;
+        carte.replaceChildren(o.type ? el("div", { class: "etiquette", text: o.type }) : null, el("p", { class: "texte-jeu", text: o.texte }));
+        carte.classList.remove("nouvelle"); void carte.offsetWidth; carte.classList.add("nouvelle");
+        compteur.textContent = suite ? `${Math.min(k, cartes.length)} sur ${cartes.length}` : "";
+        if (suite && k >= cartes.length) { bouton.disabled = true; bouton.textContent = t.fin || "C’était la dernière\u202f!"; }
+        window.Effets.clochette(784, 0.2);
+      });
+      return [base(c), el("div", { class: "rangee centre", style: "margin-top:12px" }, bouton), carte, compteur];
+    },
 
     rebus: (c) => [
       c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
@@ -696,12 +716,13 @@
     // Simon : répète la suite des clochettes, qui s'allonge d'une note à chaque tour.
     simon: (c, etat, outils) => {
       const n = c.cloches || 4;
+      const unite = c.unite || "clochette";
       const freqs = n <= 4 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
       const zone = el("div");
       const restant = etat.tentatives_max - etat.tentatives;
       function accueil() {
         const parts = [];
-        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} clochette${Number(etat.meilleur) > 1 ? "s" : ""} retenue${Number(etat.meilleur) > 1 ? "s" : ""}` }));
+        if (etat.meilleur !== null && etat.meilleur !== undefined) parts.push(el("p", { class: "consigne centre-texte", text: `Ton record : ${Number(etat.meilleur)} ${unite}${Number(etat.meilleur) > 1 ? "s" : ""} retenu${c.unite_masculin ? "" : "e"}${Number(etat.meilleur) > 1 ? "s" : ""}` }));
         if (restant > 0) parts.push(el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: etat.tentatives ? `Rejouer (${restant} tentative${restant > 1 ? "s" : ""})` : "Commencer", onclick: partie })));
         zone.replaceChildren(...parts);
       }
@@ -709,7 +730,7 @@
         const suite = [];
         let pos = 0, ecoute = false;
         const info = el("p", { class: "chrono", text: "Écoute bien…" });
-        const cloches = Array.from({ length: n }, (_, i) => el("button", { type: "button", class: `cloche-simon k${i}`, "aria-label": `Clochette ${i + 1}`, text: "🔔" }));
+        const cloches = Array.from({ length: n }, (_, i) => el("button", { type: "button", class: `cloche-simon k${i}`, "aria-label": `${unite} ${i + 1}`, text: (c.symboles || [])[i] || "🔔" }));
         const allume = (i, ms) => {
           cloches[i].classList.add("allumee");
           window.Effets.clochette(freqs[i], ms / 1000 + 0.25);
@@ -719,7 +740,7 @@
         function tour() {
           suite.push(Math.floor(Math.random() * n));
           pos = 0; ecoute = false;
-          info.textContent = `Écoute… ${suite.length} clochette${suite.length > 1 ? "s" : ""}`;
+          info.textContent = `Écoute… ${suite.length} ${unite}${suite.length > 1 ? "s" : ""}`;
           const ms = vitesse();
           suite.forEach((k, j) => setTimeout(() => allume(k, ms * 0.7), 700 + j * ms));
           setTimeout(() => { ecoute = true; info.textContent = "À toi !"; }, 700 + suite.length * ms);
@@ -728,7 +749,7 @@
           ecoute = false;
           const score = suite.length - 1;
           window.Effets.erreur(); window.Effets.vibre([60, 40, 60]);
-          info.textContent = `Raté ! Tu as retenu ${score} clochette${score > 1 ? "s" : ""}.`;
+          info.textContent = `Raté ! Tu as retenu ${score} ${unite}${score > 1 ? "s" : ""}.`;
           setTimeout(() => outils.score({ valeur: score }).catch((e) => window.Effets.toast(e.message)), 1400);
         }
         cloches.forEach((b, i) => b.addEventListener("click", () => {
@@ -1568,7 +1589,7 @@
         catch (e) { msg.className = "message erreur"; msg.textContent = e.message; }
       }
       dessine();
-      if (etat.resolue) return [el("div", { class: "revelation" }, el("div", { class: "etiquette", text: "🎁 Tu as trouvé la cachette !" }))];
+      if (etat.resolue) return [el("div", { class: "revelation" }, el("div", { class: "etiquette", text: c.fin_titre || "🎁 Tu as trouvé la cachette !" }), c.fin_texte ? el("p", { class: "texte-jeu", text: c.fin_texte }) : null)];
       const champ = el("input", { class: "champ", autocomplete: "off", autocapitalize: "characters", placeholder: "La phrase entière", "aria-label": "La phrase entière" });
       return [
         c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null,
