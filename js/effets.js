@@ -3,37 +3,90 @@
   const reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ------------------------------------------------------------ neige de fond
+  // Thème de nuit : petits points blancs. Thème « botanique » (papier clair) : points et cristaux blancs
+  // ourlés d'une ombre douce pour rester visibles, qui tombent devant les portes en tournant doucement.
+  function lutin(rayon, cristal) {
+    const r = window.devicePixelRatio || 1;
+    const t = Math.ceil((rayon * 2 + 8) * r);
+    const c = document.createElement("canvas");
+    c.width = c.height = t;
+    const x = c.getContext("2d");
+    x.scale(r, r);
+    const m = t / r / 2;
+    x.translate(m, m);
+    x.shadowColor = "rgba(40, 60, 45, 0.45)";
+    x.shadowBlur = 2.5;
+    x.shadowOffsetY = 0.6;
+    x.fillStyle = x.strokeStyle = "#ffffff";
+    if (!cristal) {
+      x.beginPath(); x.arc(0, 0, rayon, 0, Math.PI * 2); x.fill();
+    } else {
+      x.lineCap = "round";
+      x.lineWidth = Math.max(1, rayon / 6);
+      for (let k = 0; k < 6; k++) {
+        x.save(); x.rotate((k * Math.PI) / 3);
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -rayon);
+        for (const p of [0.45, 0.72]) {
+          const b = rayon * (0.32 - p * 0.12);
+          x.moveTo(0, -rayon * p); x.lineTo(-b, -rayon * p - b * 0.9);
+          x.moveTo(0, -rayon * p); x.lineTo(b, -rayon * p - b * 0.9);
+        }
+        x.stroke(); x.restore();
+      }
+      x.beginPath(); x.arc(0, 0, rayon * 0.14, 0, Math.PI * 2); x.fill();
+    }
+    return { c, m };
+  }
   function neige(canvas) {
     const ctx = canvas.getContext("2d");
     let flocons = [];
     let l = 0, h = 0;
+    let lutins = null;
+    const clair = () => document.documentElement.dataset.theme === "botanique";
     function taille() {
       const r = window.devicePixelRatio || 1;
       l = window.innerWidth; h = window.innerHeight;
       canvas.width = l * r; canvas.height = h * r;
       canvas.style.width = l + "px"; canvas.style.height = h + "px";
       ctx.setTransform(r, 0, 0, r, 0, 0);
+      lutins = null;
       const n = Math.round(Math.min(90, (l * h) / 9000));
       flocons = Array.from({ length: n }, () => ({
         x: Math.random() * l, y: Math.random() * h,
         r: 0.6 + Math.random() * 2.2, v: 0.25 + Math.random() * 0.8,
         d: Math.random() * Math.PI * 2, a: 0.35 + Math.random() * 0.55,
+        // Thème clair : un flocon sur quatre est un cristal, qui tourne.
+        cristal: Math.random() < 0.25, rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.02,
       }));
     }
     function boucle() {
       ctx.clearRect(0, 0, l, h);
+      const theme = clair();
+      if (theme && !lutins) lutins = { points: [1.4, 2.1, 2.9].map((r) => lutin(r, false)), cristaux: [5, 7, 9].map((r) => lutin(r, true)) };
       for (const f of flocons) {
-        f.y += f.v; f.d += 0.01; f.x += Math.sin(f.d) * 0.35;
-        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * l; }
-        ctx.globalAlpha = f.a;
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        f.y += f.v * (theme ? 0.8 : 1); f.d += 0.01; f.x += Math.sin(f.d) * 0.35; f.rot += f.vr;
+        if (f.y > h + 12) { f.y = -12; f.x = Math.random() * l; }
+        if (theme) {
+          const t = Math.min(2, Math.floor((f.r - 0.6) / 0.75));
+          const s = f.cristal ? lutins.cristaux[t] : lutins.points[t];
+          ctx.globalAlpha = 0.55 + f.a * 0.45;
+          if (f.cristal) {
+            ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+            ctx.drawImage(s.c, -s.m, -s.m, s.m * 2, s.m * 2); ctx.restore();
+          } else ctx.drawImage(s.c, f.x - s.m, f.y - s.m, s.m * 2, s.m * 2);
+        } else {
+          ctx.globalAlpha = f.a;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
       if (!reduit) requestAnimationFrame(boucle);
     }
     window.addEventListener("resize", taille);
     taille(); boucle();
+    // Mouvement réduit : une seule image, redessinée quand le thème arrive.
+    if (reduit) new MutationObserver(boucle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
   // ------------------------------------------------------------ calque de particules

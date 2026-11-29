@@ -41,6 +41,18 @@
     decalage = new Date(etat.maintenant).getTime() - Date.now();
     document.getElementById("titre").textContent = etat.titre;
     document.title = etat.titre;
+    appliquerTheme(etat.theme);
+  }
+
+  // Apparence choisie par l'organisatrice (« nuit-hiver » par défaut, ou « botanique »).
+  // Gardée sur le téléphone pour l'appliquer dès le chargement suivant, sans éclair de l'autre thème.
+  const COULEUR_BARRE = { botanique: "#f3ead8" };
+  function appliquerTheme(theme) {
+    const t = theme && theme !== "nuit-hiver" ? theme : "";
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", COULEUR_BARRE[t] || "#0a1330");
+    try { if (t) localStorage.setItem(`cal-theme:${slug}`, t); else localStorage.removeItem(`cal-theme:${slug}`); } catch (e) {}
   }
 
   async function demarrer() {
@@ -76,6 +88,7 @@
   function majBoutonSon() {
     const actif = E.sonActif();
     btnSon.textContent = actif ? "🔔" : "🔕";
+    btnSon.classList.toggle("muet", !actif);
     btnSon.setAttribute("aria-label", actif ? "Couper le son" : "Activer le son");
   }
 
@@ -101,11 +114,18 @@
     return "disponible";
   }
 
+  // Petits motifs dorés sur certaines portes (thème « botanique ») : motif et coin.
+  const DECOS = { 6: "baies hd", 13: "pin bg", 14: "baies hd", 15: "houx bg", 23: "houx bd", 24: "grand-pin bg" };
+
   function dessinerCalendrier() {
     btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom} ▾` : "…";
-    puceScore.textContent = `✦ ${fmtNombre.format(etat.moi ? etat.moi.total : 0)}`;
+    puceScore.replaceChildren(el("span", { class: "symbole-score", "aria-hidden": "true" }), fmtNombre.format(etat.moi ? etat.moi.total : 0));
     puceScore.setAttribute("aria-label", `Mon score : ${pts(etat.moi ? etat.moi.total : 0)}. Voir le détail`);
 
+    // La case du jour (la plus récente déjà ouverte par la date) est mise en avant ; en mode test avant le début, la première à faire.
+    const ouvertesParDate = etat.cases.filter((c) => new Date(c.ouverture) <= maintenant() && !c.resolue);
+    const duJour = ouvertesParDate.sort((a, b) => b.numero - a.numero)[0]
+      || (etat.moi && etat.moi.test ? etat.cases.filter((c) => !c.resolue).sort((a, b) => a.numero - b.numero)[0] : null);
     const grille = el("div", { class: "calendrier" }, etat.cases.map((c) => {
       const s = statut(c);
       const taille = c.numero === etat.nb_cases ? " grande" : c.numero === 1 ? " large" : "";
@@ -113,9 +133,11 @@
         ? [c.lettre ? el("span", { class: "flocon-case", text: c.lettre }) : el("span", { text: "✓" }), el("span", { class: "points-case", text: `${c.points} pts` })]
         : el("span", { class: "etincelle", text: "✨" });
       const libelle = { verrouillee: "pas encore ouverte", terminee: `terminée, ${pts(c.points)}`, ouverte: "commencée", disponible: "disponible" }[s];
-      const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}`, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
+      const jour = duJour && duJour.numero === c.numero && s !== "verrouillee" ? " aujourdhui" : "";
+      const deco = DECOS[c.numero] ? el("span", { class: `deco ${DECOS[c.numero]}`, "aria-hidden": "true" }) : null;
+      const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}${jour}`, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
         el("div", { class: "interieur" }, interieur),
-        el("div", { class: "porte" }, el("span", { class: "numero", text: c.numero }), s === "verrouillee" ? el("span", { class: "cadenas", text: "🔒" }) : null));
+        el("div", { class: "porte" }, deco, el("span", { class: "numero", text: c.numero }), s === "verrouillee" ? el("span", { class: "cadenas", text: "🔒" }) : null));
       b.addEventListener("click", () => toucherCase(c, b));
       return b;
     }));
@@ -133,12 +155,13 @@
   // ou l'illustration de Noël). L'image n'est téléchargée qu'une fois, puis gardée sur le téléphone.
 
   const FOND_DEFAUT = "img/fond-noel.svg";
+  const FONDS_THEME = { botanique: "img/fond-botanique.svg" };
   let fond = { version: undefined, src: null, img: null };
 
   async function chargerFond() {
-    const version = etat.fond || "defaut";
+    const version = etat.fond || `defaut-${etat.theme || ""}`;
     if (fond.version === version && fond.img) return fond;
-    let src = FOND_DEFAUT;
+    let src = FONDS_THEME[etat.theme] || FOND_DEFAUT;
     if (etat.fond) {
       const cle = `cal-fond-${slug}`;
       let cache = null;
@@ -227,7 +250,7 @@
     const aJouer = dispo.filter((c) => !c.resolue).sort((a, b) => b.numero - a.numero)[0];
     bandeau.classList.remove("masque");
     if (etat.moi && etat.moi.test) {
-      bandeau.replaceChildren("🧪 ", el("strong", { text: "Mode test" }), " : toutes les cases sont ouvertes, et tes essais ne comptent dans aucun score.");
+      bandeau.replaceChildren("✎ ", el("strong", { text: "Mode test" }), " · Toutes les cases sont accessibles");
     } else if (!dispo.length && prochaine) {
       bandeau.replaceChildren("La première case s’ouvrira le ", el("strong", { text: quand(prochaine.ouverture) }), ". Patience…");
     } else if (aJouer) {
@@ -237,6 +260,8 @@
     } else {
       bandeau.replaceChildren(el("strong", { text: "Joyeux Noël !" }));
     }
+    // Un seul bloc de texte (le thème « botanique » l'encadre de deux filets).
+    bandeau.replaceChildren(el("span", { class: "texte-bandeau" }, [...bandeau.childNodes]));
   }
 
   // Recharge quand une nouvelle case s'ouvre, et toutes les 5 minutes.

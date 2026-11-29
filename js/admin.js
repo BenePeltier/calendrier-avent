@@ -498,6 +498,9 @@
   function vueReglages() {
     const o = donnees.occasion;
     const titre = el("input", { class: "champ", value: o.titre });
+    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or" };
+    const theme = el("select", { class: "champ", "aria-label": "Apparence du calendrier" },
+      Object.entries(THEMES).map(([k, v]) => el("option", { value: k, selected: (o.theme || "nuit-hiver") === k, text: v })));
     const debut = el("input", { class: "champ", type: "date", value: o.date_debut });
     const heure = el("input", { class: "champ", type: "time", value: (o.heure_ouverture || "07:00").slice(0, 5) });
     const final = el("textarea", { class: "champ", style: "min-height:140px" }); final.value = o.message_final || "";
@@ -525,7 +528,8 @@
     }));
     let fond = o.image_fond || null, fondChange = false;
     const apercuFond = el("div", { class: "apercu-fond" });
-    const dessinerFond = () => apercuFond.replaceChildren(el("img", { src: fond || "img/fond-noel.svg", alt: "Image derrière les portes" }));
+    const dessinerFond = () => apercuFond.replaceChildren(el("img", { src: fond || (theme.value === "botanique" ? "img/fond-botanique.svg" : "img/fond-noel.svg"), alt: "Image derrière les portes" }));
+    theme.addEventListener("change", () => dessinerFond());
     dessinerFond();
     const fichierFond = el("input", { type: "file", accept: "image/*", class: "champ" });
     fichierFond.addEventListener("change", async () => {
@@ -540,7 +544,7 @@
       enregistrer.disabled = true;
       try {
         await rpc("adm_maj_occasion", { p_slug: slug, p_pin: pin, p_data: {
-          titre: titre.value, date_debut: debut.value, heure_ouverture: heure.value, message_final: final.value,
+          titre: titre.value, theme: theme.value, date_debut: debut.value, heure_ouverture: heure.value, message_final: final.value,
           euros_max: eurosMax.value.trim(), points_pour_max: pointsMax.value.trim(),
           classement_visible: classement.checked,
           ...(fondChange ? { image_fond: fond || "" } : {}),
@@ -569,6 +573,7 @@
         el("div", { style: "display:grid;gap:6px" }, paliers.map((p) => el("div", { class: "deux" }, p.nom, p.points))),
         donnees.joueurs.length > 1 ? el("label", { style: "display:flex;gap:8px;align-items:center" }, classement, "Chacun voit les scores des autres") : null,
         el("label", { text: "Titre du calendrier" }), titre,
+        el("label", { text: "Apparence" }), theme,
         el("div", { class: "deux" }, el("div", {}, el("label", { text: "Premier jour" }), debut), el("div", {}, el("label", { text: "Heure d’ouverture" }), heure)),
         el("label", { text: "Message final (affiché le 24 à la fin de la finale)" }), final,
         el("p", { class: "consigne", text: "Dans le message, {prenom}, {points} et {euros} sont remplacés pour chaque joueuse : son prénom, son total de points et le montant de son bon." }),

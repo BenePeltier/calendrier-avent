@@ -638,6 +638,7 @@ begin
   o := public._occ_admin(p_slug, p_pin);
   update public.occasion set
     titre              = coalesce(p_data->>'titre', titre),
+    theme              = coalesce(nullif(p_data->>'theme', ''), theme),
     date_debut         = coalesce((p_data->>'date_debut')::date, date_debut),
     heure_ouverture    = coalesce((p_data->>'heure_ouverture')::time, heure_ouverture),
     message_final      = case when p_data ? 'message_final' then p_data->>'message_final' else message_final end,
