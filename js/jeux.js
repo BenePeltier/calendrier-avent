@@ -1557,37 +1557,80 @@
       function partie() {
         const trouvees = new Set();
         const derniere = restant <= 1;
-        let fini = false;
+        const NIVEAUX = [1, 1.5, 2, 3];
+        let fini = false, niveau = 0;
         let fin = performance.now() + duree * 1000;
         const info = el("p", { class: "chrono" });
-        const cadres = [srcA, srcB].map((src, k) => el("div", { class: "cadre-diff" }, el("img", { src, alt: k ? "Image à fouiller" : "Image d’origine", draggable: "false" })));
+        // Chaque photo : un cadre qui défile (quand on zoome) et, dedans, une toile qui porte l'image et les marques.
+        const toiles = [srcA, srcB].map((src, k) => el("div", { class: "toile-diff" }, el("img", { src, alt: k ? "Image à fouiller" : "Image d’origine", draggable: "false" })));
+        const cadres = toiles.map((t) => el("div", { class: "cadre-diff" }, t));
+        for (const t of toiles) {
+          const img = t.querySelector("img");
+          const cale = () => { if (img.naturalWidth) for (const c2 of cadres) c2.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`; };
+          if (img.complete) cale(); else img.addEventListener("load", cale, { once: true });
+        }
         const majInfo = () => { info.textContent = `⏱ ${Math.max(0, Math.ceil((fin - performance.now()) / 1000))} s · ${trouvees.size} sur ${zones.length}`; };
         // Hauteur de l'image rapportée à sa largeur (les zones sont en % de la largeur).
-        const ratio = (cadre) => { const img = cadre.querySelector("img"); return img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : cadre.clientHeight / cadre.clientWidth || 1; };
-        const rond = (cadre, z, classe) => {
-          const r = ratio(cadre);
+        const ratio = (toile) => { const img = toile.querySelector("img"); return img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : toile.clientHeight / toile.clientWidth || 1; };
+        const rond = (toile, z, classe) => {
+          const r = ratio(toile);
           const taille = z.l ? `width:${z.l}%;height:${z.h / r}%;aspect-ratio:auto;border-radius:14px;` : `width:${2 * z.r}%;`;
           return el("span", { class: classe, style: `left:${z.x}%;top:${z.y / r}%;${taille}` });
         };
         function marque(i) {
-          for (const cadre of cadres) cadre.append(rond(cadre, zones[i], "rond-diff"));
+          for (const t of toiles) t.append(rond(t, zones[i], "rond-diff"));
+        }
+        // Zoom : les deux photos grossissent ensemble, autour du même point, et défilent ensemble.
+        const etiquette = el("span", { class: "zoom-niveau" });
+        const moins = el("button", { class: "btn btn-zoom", type: "button", "aria-label": "Dézoomer", text: "−", onclick: () => zoomer(niveau - 1) });
+        const plus = el("button", { class: "btn btn-zoom", type: "button", "aria-label": "Zoomer", text: "+", onclick: () => zoomer(niveau + 1) });
+        function zoomer(n) {
+          n = Math.max(0, Math.min(NIVEAUX.length - 1, n));
+          const c0 = cadres[0];
+          const fx = c0.scrollWidth ? (c0.scrollLeft + c0.clientWidth / 2) / c0.scrollWidth : 0.5;
+          const fy = c0.scrollHeight ? (c0.scrollTop + c0.clientHeight / 2) / c0.scrollHeight : 0.5;
+          niveau = n;
+          for (const t of toiles) t.style.width = `${NIVEAUX[n] * 100}%`;
+          for (const c2 of cadres) { c2.classList.toggle("zoome", n > 0); c2.scrollLeft = fx * c2.scrollWidth - c2.clientWidth / 2; c2.scrollTop = fy * c2.scrollHeight - c2.clientHeight / 2; }
+          etiquette.textContent = `Zoom ×${String(NIVEAUX[n]).replace(".", ",")}`;
+          moins.disabled = n === 0; plus.disabled = n === NIVEAUX.length - 1;
+        }
+        let synchro = false;
+        for (const c2 of cadres) {
+          c2.addEventListener("scroll", () => {
+            if (synchro) return;
+            synchro = true;
+            for (const autre of cadres) if (autre !== c2) { autre.scrollLeft = c2.scrollLeft; autre.scrollTop = c2.scrollTop; }
+            requestAnimationFrame(() => { synchro = false; });
+          });
+          // À la souris : glisser pour se déplacer dans la photo zoomée (un vrai glissé ne compte pas comme un clic).
+          let glisse = null;
+          c2.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && niveau > 0) glisse = { x: e.clientX, y: e.clientY, l: c2.scrollLeft, t: c2.scrollTop, bouge: false }; });
+          c2.addEventListener("pointermove", (e) => {
+            if (!glisse || !(e.buttons & 1)) return;
+            const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y;
+            if (Math.abs(dx) + Math.abs(dy) > 6) glisse.bouge = true;
+            if (glisse.bouge) { c2.scrollLeft = glisse.l - dx; c2.scrollTop = glisse.t - dy; c2.classList.add("glisse"); }
+          });
+          c2.addEventListener("pointerup", () => { setTimeout(() => { glisse = null; c2.classList.remove("glisse"); }, 0); });
+          c2.addEventListener("click", (e) => { if (glisse && glisse.bouge) { e.stopPropagation(); e.preventDefault(); } }, true);
         }
         function terminer() {
           if (fini) return;
           fini = true; clearInterval(tic);
           const manquees = zones.length - trouvees.size;
-          if (derniere) zones.forEach((z, i) => { if (!trouvees.has(i)) for (const cadre of cadres) cadre.append(rond(cadre, z, "rond-diff manque")); });
+          if (derniere) zones.forEach((z, i) => { if (!trouvees.has(i)) for (const t of toiles) t.append(rond(t, z, "rond-diff manque")); });
           info.textContent = !manquees ? `Bravo, les ${zones.length} différences !`
             : `Temps écoulé : ${trouvees.size} sur ${zones.length}.` + (derniere ? "" : ` Les ${manquees} autres restent cachées pour ta prochaine tentative.`);
           window.Effets.carillon();
           setTimeout(() => outils.score({ valeur: trouvees.size }).catch((e) => window.Effets.toast(e.message)), derniere ? 6000 : 3000);
         }
-        for (const cadre of cadres) {
-          cadre.addEventListener("click", (e) => {
+        for (const toile of toiles) {
+          toile.addEventListener("click", (e) => {
             if (fini) return;
-            const r = cadre.getBoundingClientRect();
+            const r = toile.getBoundingClientRect();
             const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.width) * 100;
-            let i = -1, meilleur = marge;
+            let i = -1, meilleur = marge / NIVEAUX[niveau];
             zones.forEach((z, k) => { const d = ecart(z, x, y); if (d <= meilleur) { meilleur = d; i = k; } });
             if (i >= 0 && trouvees.has(i)) return; // déjà trouvée : rien ne se passe
             if (i >= 0) {
@@ -1597,14 +1640,14 @@
               window.Effets.erreur(); window.Effets.vibre([40, 40, 40]);
               fin -= penalite * 1000; majInfo();
               const croix = el("span", { class: "croix-diff", text: penalite ? `✕ −${penalite} s` : "✕", style: `left:${x}%;top:${(y * r.width) / r.height}%` });
-              cadre.append(croix); setTimeout(() => croix.remove(), 700);
+              toile.append(croix); setTimeout(() => croix.remove(), 700);
               if (performance.now() >= fin) terminer();
             }
           });
         }
         const tic = setInterval(() => { majInfo(); if (performance.now() >= fin) terminer(); }, 250);
-        zone.replaceChildren(info, el("div", { class: "deux-images" }, cadres));
-        majInfo(); voir(zone);
+        zone.replaceChildren(info, el("div", { class: "zoom-diff" }, moins, etiquette, plus), el("div", { class: "deux-images" }, cadres));
+        zoomer(0); majInfo(); voir(zone);
       }
       accueil();
       return [c.consigne ? el("p", { class: "consigne", text: c.consigne }) : null, zone];
@@ -1728,6 +1771,11 @@
 
   function rendre(conteneur, etat, outils) {
     const c = etat.contenu || {};
+    if (etat.mecanique && !jeux[etat.mecanique]) {
+      conteneur.replaceChildren(el("p", { class: "consigne", text: "Ce jeu vient d’être mis à jour : recharge la page pour y jouer." }),
+        el("div", { class: "rangee centre" }, el("button", { class: "btn", type: "button", text: "Recharger", onclick: () => location.reload() })));
+      return;
+    }
     const f = jeux[etat.mecanique] || jeux.texte;
     conteneur.replaceChildren(...[f(c, etat, outils || {})].flat(3).filter(Boolean));
   }

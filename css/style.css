@@ -1040,8 +1040,20 @@ a.btn { text-decoration: none; }
 .carte-tiree.nouvelle { animation: retourne-carte 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .carte-tiree.nouvelle { animation: none; } }
 .deux-images { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
-.cadre-diff { position: relative; border-radius: 10px; overflow: hidden; line-height: 0; touch-action: manipulation; cursor: crosshair; }
-.cadre-diff img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cadre-diff { position: relative; border-radius: 10px; overflow: hidden; line-height: 0; }
+.cadre-diff.zoome { overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cadre-diff.glisse { cursor: grabbing; }
+.toile-diff { position: relative; width: 100%; touch-action: manipulation; cursor: crosshair; }
+.cadre-diff.zoome .toile-diff { touch-action: pan-x pan-y; }
+.toile-diff img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+.zoom-diff { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 10px; }
+.btn-zoom { min-width: 48px; padding: 6px 14px; font-size: 1.3rem; line-height: 1; }
+.zoom-niveau { min-width: 6.5em; text-align: center; font-weight: 700; }
+/* Sur un écran en largeur (ordinateur, téléphone couché) : les deux photos côte à côte, fenêtre élargie. */
+@media (min-width: 600px) and (orientation: landscape) {
+  .fenetre:has(.deux-images) { max-width: min(1200px, 96vw); }
+  .deux-images { grid-template-columns: 1fr 1fr; max-width: none; }
+}
 .rond-diff { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #39e07a; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .rond-diff.manque { border-color: var(--erreur); border-style: dashed; }
 .croix-diff { position: absolute; transform: translate(-50%, -50%); color: var(--erreur); font-weight: 900; font-size: 18px; white-space: nowrap; line-height: 1; pointer-events: none; text-shadow: 0 0 4px #000; }
