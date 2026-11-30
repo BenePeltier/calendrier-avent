@@ -130,7 +130,7 @@
       const s = statut(c);
       const taille = c.numero === etat.nb_cases ? " grande" : c.numero === 1 ? " large" : "";
       const interieur = s === "terminee"
-        ? [c.lettre ? el("span", { class: "flocon-case", text: c.lettre }) : el("span", { text: "✓" }), el("span", { class: "points-case", text: `${c.points} pts` })]
+        ? [c.lettre ? el("span", { class: "flocon-case", text: c.lettre }) : el("span", { text: "✓" }), el("span", { class: "points-case", text: `${c.points}\u00a0pts` })]
         : el("span", { class: "etincelle", text: "✨" });
       const libelle = { verrouillee: "pas encore ouverte", terminee: `terminée, ${pts(c.points)}`, ouverte: "commencée", disponible: "disponible" }[s];
       const jour = duJour && duJour.numero === c.numero && s !== "verrouillee" ? " aujourdhui" : "";
