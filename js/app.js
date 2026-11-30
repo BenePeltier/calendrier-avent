@@ -44,14 +44,16 @@
     appliquerTheme(etat.theme);
   }
 
-  // Apparence choisie par l'organisatrice (« nuit-hiver » par défaut, ou « botanique »).
+  // Apparence choisie par l'organisatrice (« nuit-hiver » par défaut, « botanique » ou une variante « botanique-… »).
+  // Une variante reprend tout le thème « botanique » et change seulement ses ornements.
+  const themeDeBase = (t) => (t && t.startsWith("botanique") ? "botanique" : t);
   // Gardée sur le téléphone pour l'appliquer dès le chargement suivant, sans éclair de l'autre thème.
   const COULEUR_BARRE = { botanique: "#f3ead8" };
   function appliquerTheme(theme) {
     const t = theme && theme !== "nuit-hiver" ? theme : "";
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", COULEUR_BARRE[t] || "#0a1330");
+    if (meta) meta.setAttribute("content", COULEUR_BARRE[themeDeBase(t)] || "#0a1330");
     try { if (t) localStorage.setItem(`cal-theme:${slug}`, t); else localStorage.removeItem(`cal-theme:${slug}`); } catch (e) {}
   }
 
@@ -114,8 +116,14 @@
     return "disponible";
   }
 
-  // Petits motifs dorés sur certaines portes (thème « botanique ») : motif et coin.
-  const DECOS = { 6: "baies hd", 13: "pin bg", 14: "baies hd", 15: "houx bg", 23: "houx bd", 24: "grand-pin bg" };
+  // Petits motifs sur certaines portes (thèmes botaniques) : motif et coin (bg, bd, hd).
+  const DECOS = {
+    botanique: { 6: "baies hd", 13: "pin bg", 14: "baies hd", 15: "houx bg", 23: "houx bd", 24: "grand-pin bg" },
+    "botanique-chat": {
+      1: "brin-baies hd", 2: "rameau bd", 3: "houx-1 bg", 6: "rameau-2 bd", 7: "brindille hd", 8: "brin-baies-2 hd", 9: "souris bg", 13: "sapin hd",
+      14: "houx-2 bd", 15: "brin-g hd", 18: "houx-1 hd", 19: "branche-baies bg", 20: "brin-baies-2 bg", 21: "houx-2 bg", 23: "brin-g bd", 24: "couronne",
+    },
+  };
 
   function dessinerCalendrier() {
     btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom} ▾` : "…";
@@ -134,7 +142,8 @@
         : el("span", { class: "etincelle", text: "✨" });
       const libelle = { verrouillee: "pas encore ouverte", terminee: `terminée, ${pts(c.points)}`, ouverte: "commencée", disponible: "disponible" }[s];
       const jour = duJour && duJour.numero === c.numero && s !== "verrouillee" ? " aujourdhui" : "";
-      const deco = DECOS[c.numero] ? el("span", { class: `deco ${DECOS[c.numero]}`, "aria-hidden": "true" }) : null;
+      const decos = DECOS[etat.theme] || DECOS.botanique;
+      const deco = decos[c.numero] ? el("span", { class: `deco ${decos[c.numero]}`, "aria-hidden": "true" }) : null;
       const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}${jour}`, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
         el("div", { class: "interieur" }, interieur),
         el("div", { class: "porte" }, deco, el("span", { class: "numero", text: c.numero }), s === "verrouillee" ? el("span", { class: "cadenas", text: "🔒" }) : null));
@@ -161,7 +170,7 @@
   async function chargerFond() {
     const version = etat.fond || `defaut-${etat.theme || ""}`;
     if (fond.version === version && fond.img) return fond;
-    let src = FONDS_THEME[etat.theme] || FOND_DEFAUT;
+    let src = FONDS_THEME[themeDeBase(etat.theme)] || FOND_DEFAUT;
     if (etat.fond) {
       const cle = `cal-fond-${slug}`;
       let cache = null;

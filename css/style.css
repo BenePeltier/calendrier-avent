@@ -1060,11 +1060,11 @@ a.btn { text-decoration: none; }
 
 /* ============================================================ thèmes */
 /* Éléments propres au thème « botanique », cachés dans le thème de nuit. */
-.ornement, .case .deco { display: none; }
+.ornement, .case .deco, .guirlande-bas { display: none; }
 .symbole-score::before { content: "✦"; }
 
 /* ------------------------------------------------------------ thème « botanique » : papier crème, portes vert sapin, ornements dorés */
-:root[data-theme="botanique"] {
+:root[data-theme^="botanique"] {
   --nuit-1: #142f20;
   --nuit-2: #1c3d2a;
   --nuit-3: #27513a;
@@ -1083,13 +1083,13 @@ a.btn { text-decoration: none; }
   --grain-porte: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-[data-theme="botanique"] body { background: var(--grain), var(--papier); background-color: var(--papier); }
-[data-theme="botanique"] .page { color: var(--encre); }
+[data-theme^="botanique"] body { background: var(--grain), var(--papier); background-color: var(--papier); }
+[data-theme^="botanique"] .page { color: var(--encre); }
 /* Les flocons tombent devant les portes (mais derrière les fenêtres des jeux). */
-[data-theme="botanique"] #neige { z-index: 2; }
+[data-theme^="botanique"] #neige { z-index: 2; }
 
 /* En-tête : cloche, score, prénom, sans pastilles */
-[data-theme="botanique"] .entete .puce {
+[data-theme^="botanique"] .entete .puce {
   background: none;
   border: none;
   color: var(--encre);
@@ -1098,28 +1098,28 @@ a.btn { text-decoration: none; }
   padding: 6px 4px;
   font-variant-numeric: lining-nums;
 }
-[data-theme="botanique"] .symbole-score::before { content: "★"; }
-[data-theme="botanique"] #btn-son {
+[data-theme^="botanique"] .symbole-score::before { content: "★"; }
+[data-theme^="botanique"] #btn-son {
   background: url("../img/deco/cloche.svg") center / 30px no-repeat;
   border: none;
   font-size: 0;
   color: transparent;
 }
-[data-theme="botanique"] #btn-son.muet { background-image: url("../img/deco/cloche-muette.svg"); }
+[data-theme^="botanique"] #btn-son.muet { background-image: url("../img/deco/cloche-muette.svg"); }
 
 /* Rameau de pin entre deux filets, au-dessus du titre */
-[data-theme="botanique"] .ornement {
+[data-theme^="botanique"] .ornement {
   display: flex;
   align-items: center;
   gap: 10px;
   max-width: 420px;
   margin: 0 auto -2px;
 }
-[data-theme="botanique"] .ornement::before,
-[data-theme="botanique"] .ornement::after { content: ""; flex: 1; border-top: 1px solid rgba(29, 59, 40, 0.38); }
-[data-theme="botanique"] .ornement span { width: 170px; aspect-ratio: 200 / 64; background: url("../img/deco/ornement-titre.svg") center / contain no-repeat; }
+[data-theme^="botanique"] .ornement::before,
+[data-theme^="botanique"] .ornement::after { content: ""; flex: 1; border-top: 1px solid rgba(29, 59, 40, 0.38); }
+[data-theme^="botanique"] .ornement span { width: 170px; aspect-ratio: 200 / 64; background: url("../img/deco/ornement-titre.svg") center / contain no-repeat; }
 
-[data-theme="botanique"] .titre {
+[data-theme^="botanique"] .titre {
   font-family: var(--police-titre);
   font-weight: 600;
   color: var(--encre);
@@ -1130,7 +1130,7 @@ a.btn { text-decoration: none; }
   margin: 2px 0 10px;
   text-wrap: balance;
 }
-[data-theme="botanique"] .sous-titre {
+[data-theme^="botanique"] .sous-titre {
   font-family: var(--police-titre);
   font-style: italic;
   color: var(--encre);
@@ -1139,7 +1139,7 @@ a.btn { text-decoration: none; }
 }
 
 /* Bandeau sans cadre, entre deux filets */
-[data-theme="botanique"] .bandeau:not(.masque) {
+[data-theme^="botanique"] .bandeau:not(.masque) {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1153,18 +1153,18 @@ a.btn { text-decoration: none; }
   line-height: 1.35;
   gap: 10px;
 }
-[data-theme="botanique"] .bandeau::before,
-[data-theme="botanique"] .bandeau::after { content: ""; flex: 1 1 0; min-width: 0; border-top: 1px solid rgba(29, 59, 40, 0.38); }
-[data-theme="botanique"] .bandeau .texte-bandeau { flex: 0 1 auto; text-wrap: balance; }
-[data-theme="botanique"] .bandeau strong { color: var(--encre); font-weight: 600; }
+[data-theme^="botanique"] .bandeau::before,
+[data-theme^="botanique"] .bandeau::after { content: ""; flex: 1 1 0; min-width: 0; border-top: 1px solid rgba(29, 59, 40, 0.38); }
+[data-theme^="botanique"] .bandeau .texte-bandeau { flex: 0 1 auto; text-wrap: balance; }
+[data-theme^="botanique"] .bandeau strong { color: var(--encre); font-weight: 600; }
 
 /* Portes : cuir vert sapin, cadre gravé aux coins échancrés, bouton de laiton en demi-lune */
-[data-theme="botanique"] .calendrier { --cote: calc((min(100vw, 560px) - 32px - 36px) / 4); gap: 12px; }
-[data-theme="botanique"] .case { container-type: size; }
-[data-theme="botanique"] .case,
-[data-theme="botanique"] .case .interieur { border-radius: 7px; }
-[data-theme="botanique"] .case .interieur { background: #e8dcc2; color: var(--encre); box-shadow: inset 0 0 18px rgba(60, 50, 30, 0.35); }
-[data-theme="botanique"] .case .porte {
+[data-theme^="botanique"] .calendrier { --cote: calc((min(100vw, 560px) - 32px - 36px) / 4); gap: 12px; }
+[data-theme^="botanique"] .case { container-type: size; }
+[data-theme^="botanique"] .case,
+[data-theme^="botanique"] .case .interieur { border-radius: 7px; }
+[data-theme^="botanique"] .case .interieur { background: #e8dcc2; color: var(--encre); box-shadow: inset 0 0 18px rgba(60, 50, 30, 0.35); }
+[data-theme^="botanique"] .case .porte {
   border: none;
   border-radius: 7px;
   background: var(--grain-porte), radial-gradient(ellipse at 40% 35%, #285a3d 0%, var(--porte) 60%, #193d29 100%);
@@ -1172,7 +1172,7 @@ a.btn { text-decoration: none; }
     0 2px 0 #11281b, 0 7px 12px rgba(45, 50, 30, 0.26);
 }
 /* Cadre gravé : quatre filets et quatre échancrures (arcs de cercle) aux coins */
-[data-theme="botanique"] .case .porte::before {
+[data-theme^="botanique"] .case .porte::before {
   --f: rgba(205, 232, 205, 0.24);
   --e: 7px;
   inset: 6%;
@@ -1190,19 +1190,25 @@ a.btn { text-decoration: none; }
     linear-gradient(var(--f), var(--f)) left center / 1.2px calc(100% - 2 * var(--e)) no-repeat,
     linear-gradient(var(--f), var(--f)) right center / 1.2px calc(100% - 2 * var(--e)) no-repeat;
 }
-/* Bouton de laiton : demi-lune posée contre le bord droit */
-[data-theme="botanique"] .case .porte::after {
-  right: 0;
-  top: 39%;
-  width: 9%;
-  height: 22%;
-  min-width: 8px;
+/* Œillet de laiton : petit anneau rond et creux, près du bord droit */
+[data-theme^="botanique"] .case .porte::after {
+  --trou: #0c2015;
+  right: 6.5%;
+  top: 50%;
+  width: 10cqmin;
+  height: 10cqmin;
+  min-width: 7px;
+  min-height: 7px;
   margin-top: 0;
-  border-radius: 999px 0 0 999px;
-  background: radial-gradient(ellipse at 60% 30%, #f8e6ad 0%, #d6b05c 38%, #a98236 75%, #7c5c22 100%);
-  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.35), inset -1px -2px 2px rgba(0, 0, 0, 0.25), -1px 1px 3px rgba(0, 0, 0, 0.45);
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, var(--trou) 0 27%, transparent 31%),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.55) 0 33%, transparent 37%),
+    radial-gradient(circle at 34% 28%, #fff1c4 0%, #e2c070 30%, #b08a3c 62%, #6f511d 100%);
+  box-shadow: inset 0 0 0 0.6px rgba(90, 62, 18, 0.9), inset 0 -1px 1px rgba(0, 0, 0, 0.25), 0 1px 1.5px rgba(0, 0, 0, 0.5);
 }
-[data-theme="botanique"] .case .numero {
+[data-theme^="botanique"] .case .numero {
   font-family: "Libre Caslon Text", "Playfair Display", Georgia, serif;
   font-weight: 400;
   color: #f2ead6;
@@ -1213,35 +1219,36 @@ a.btn { text-decoration: none; }
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
   font-variant-numeric: lining-nums;
 }
-[data-theme="botanique"] .case .cadenas { display: none; }
-[data-theme="botanique"] .case.verrouillee .porte { filter: none; }
-[data-theme="botanique"] .case.disponible .porte { animation: none; }
+[data-theme^="botanique"] .case .cadenas { display: none; }
+[data-theme^="botanique"] .case.verrouillee .porte { filter: none; }
+[data-theme^="botanique"] .case.disponible .porte { animation: none; }
 /* Case commencée : la porte reste fermée (pas de perspective qui déforme les chiffres), son cadre devient doré. */
-[data-theme="botanique"] .case.ouverte .porte { transform: none; }
-[data-theme="botanique"] .case.ouverte .porte::before { --f: rgba(226, 190, 110, 0.85); filter: drop-shadow(0 0 2px rgba(226, 190, 110, 0.45)); }
+[data-theme^="botanique"] .case.ouverte .porte { transform: none; }
+[data-theme^="botanique"] .case.ouverte .porte::before { --f: rgba(226, 190, 110, 0.85); filter: drop-shadow(0 0 2px rgba(226, 190, 110, 0.45)); }
 
 /* La case du jour : vert sauge, qui respire doucement */
-[data-theme="botanique"] .case.aujourdhui .porte {
+[data-theme^="botanique"] .case.aujourdhui .porte {
   background: var(--grain-porte), radial-gradient(ellipse at 40% 35%, #d3e3c5 0%, var(--sauge) 60%, #a9c494 100%);
   box-shadow: inset 0 0 0 1px rgba(60, 90, 50, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #8fae7a, 0 7px 12px rgba(45, 50, 30, 0.22);
   animation: respire 2.8s ease-in-out infinite;
 }
-[data-theme="botanique"] .case.aujourdhui .porte::before { --f: rgba(29, 59, 40, 0.32); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.5)); }
-[data-theme="botanique"] .case.aujourdhui .numero { color: var(--encre); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+[data-theme^="botanique"] .case.aujourdhui .porte::before { --f: rgba(29, 59, 40, 0.32); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.5)); }
+[data-theme^="botanique"] .case.aujourdhui .numero { color: var(--encre); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
 @keyframes respire {
   0%, 100% { box-shadow: inset 0 0 0 1px rgba(60, 90, 50, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #8fae7a, 0 7px 12px rgba(45, 50, 30, 0.22); }
   50% { box-shadow: inset 0 0 0 1px rgba(60, 90, 50, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #8fae7a, 0 8px 22px rgba(120, 160, 90, 0.55); }
 }
 
 /* La grande case 24 : rouge, chiffres dorés */
-[data-theme="botanique"] .case.grande .porte {
+[data-theme^="botanique"] .case.grande .porte {
   background: var(--grain-porte), radial-gradient(ellipse at 40% 35%, #a1272a 0%, #861c1f 60%, #6a1416 100%);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 16px rgba(0, 0, 0, 0.22),
     0 2px 0 #4e0f11, 0 9px 16px rgba(60, 30, 20, 0.3);
 }
-[data-theme="botanique"] .case.grande .porte::before { --e: 11px; inset: 5%; --f: rgba(240, 210, 150, 0.3); }
-[data-theme="botanique"] .case.grande .porte::after { width: 4.5%; height: 11%; top: 44.5%; }
-[data-theme="botanique"] .case.grande .numero {
+[data-theme^="botanique"] .case.grande .porte::before { --e: 11px; inset: 5%; --f: rgba(240, 210, 150, 0.3); }
+[data-theme^="botanique"] .case.grande .porte::after { --trou: #3d0a0c; right: 4%; width: 6cqmin; height: 6cqmin; }
+[data-theme^="botanique"] .case.aujourdhui .porte::after { --trou: #3f5a36; }
+[data-theme^="botanique"] .case.grande .numero {
   font-size: clamp(3.2rem, 1.4rem + 11vw, 5.4rem);
   font-size: 34cqmin;
   background: linear-gradient(180deg, #f7df9c 0%, #d8b25e 55%, #b38b3c 100%);
@@ -1251,10 +1258,10 @@ a.btn { text-decoration: none; }
   text-shadow: none;
   filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35));
 }
-[data-theme="botanique"] .case.grande.aujourdhui .numero { color: transparent; }
+[data-theme^="botanique"] .case.grande.aujourdhui .numero { color: transparent; }
 
 /* Motifs dorés dans un coin de certaines portes, par-dessus le cadre */
-[data-theme="botanique"] .case .deco {
+[data-theme^="botanique"] .case .deco {
   display: block;
   position: absolute;
   width: 40%;
@@ -1263,18 +1270,18 @@ a.btn { text-decoration: none; }
   opacity: 0.95;
   pointer-events: none;
 }
-[data-theme="botanique"] .case .deco.pin { background-image: url("../img/deco/coin-pin.svg"); }
-[data-theme="botanique"] .case .deco.houx { background-image: url("../img/deco/coin-houx.svg"); }
-[data-theme="botanique"] .case .deco.baies { background-image: url("../img/deco/coin-baies.svg"); }
-[data-theme="botanique"] .case .deco.grand-pin { background-image: url("../img/deco/coin-24.svg"); width: 46%; }
-[data-theme="botanique"] .case .deco.bg { left: 2%; bottom: 2%; }
-[data-theme="botanique"] .case .deco.bd { right: 7%; bottom: 0; width: 36%; transform: scaleX(-1); }
-[data-theme="botanique"] .case .deco.hd { right: 9%; top: 2%; }
-[data-theme="botanique"] .case.aujourdhui .deco { filter: brightness(0.45) saturate(0.6); }
+[data-theme^="botanique"] .case .deco.pin { background-image: url("../img/deco/coin-pin.svg"); }
+[data-theme^="botanique"] .case .deco.houx { background-image: url("../img/deco/coin-houx.svg"); }
+[data-theme^="botanique"] .case .deco.baies { background-image: url("../img/deco/coin-baies.svg"); }
+[data-theme^="botanique"] .case .deco.grand-pin { background-image: url("../img/deco/coin-24.svg"); width: 46%; }
+[data-theme^="botanique"] .case .deco.bg { left: 2%; bottom: 2%; }
+[data-theme^="botanique"] .case .deco.bd { right: 7%; bottom: 0; width: 36%; transform: scaleX(-1); }
+[data-theme^="botanique"] .case .deco.hd { right: 9%; top: 2%; }
+[data-theme^="botanique"] .case.aujourdhui .deco { filter: brightness(0.45) saturate(0.6); }
 
 /* Choix du prénom et chargement, sur le papier */
-[data-theme="botanique"] .chargement { color: var(--encre-douce); font-family: var(--police-titre); font-style: italic; }
-[data-theme="botanique"] .choix-joueuse button {
+[data-theme^="botanique"] .chargement { color: var(--encre-douce); font-family: var(--police-titre); font-style: italic; }
+[data-theme^="botanique"] .choix-joueuse button {
   border: none;
   background: var(--grain-porte), var(--porte);
   color: #f4ecd8;
@@ -1284,5 +1291,55 @@ a.btn { text-decoration: none; }
 }
 
 /* Fenêtres des jeux : vert sapin profond au lieu du bleu nuit */
-[data-theme="botanique"] .voile { background: rgba(30, 38, 26, 0.55); }
-[data-theme="botanique"] .fenetre { background: var(--grain-porte), linear-gradient(180deg, #24492f 0%, #163322 100%); }
+[data-theme^="botanique"] .voile { background: rgba(30, 38, 26, 0.55); }
+[data-theme^="botanique"] .fenetre { background: var(--grain-porte), linear-gradient(180deg, #24492f 0%, #163322 100%); }
+
+/* ------------------------------------------------------------ variante « botanique-chat » : chat et souris au trait, aquarelles */
+/* Le chat qui court après la souris, au-dessus du titre */
+[data-theme="botanique-chat"] .ornement { max-width: 480px; margin-bottom: 2px; }
+[data-theme="botanique-chat"] .ornement span {
+  width: clamp(130px, 34vw, 172px);
+  aspect-ratio: 1832 / 1440;
+  background-image: url("../img/deco/chat/chat-souris.svg");
+}
+
+/* Brins dorés à la craie, couchés en travers d'un coin pour laisser le chiffre et l'œillet dégagés */
+[data-theme="botanique-chat"] .case .deco { width: auto; height: 46%; aspect-ratio: 0.5; right: auto; bottom: auto; opacity: 0.92; }
+[data-theme="botanique-chat"] .case .deco.bg { left: 20%; top: 79%; transform: translate(-50%, -50%) rotate(-44deg); }
+[data-theme="botanique-chat"] .case .deco.hd { left: 78%; top: 21%; transform: translate(-50%, -50%) rotate(-44deg); }
+[data-theme="botanique-chat"] .case .deco.bd { left: 78%; top: 79%; transform: translate(-50%, -50%) scaleX(-1) rotate(-44deg); }
+[data-theme="botanique-chat"] .case .deco.brin-baies { background-image: url("../img/deco/chat/brin-baies.svg"); aspect-ratio: 334 / 681; }
+[data-theme="botanique-chat"] .case .deco.brin-baies-2 { background-image: url("../img/deco/chat/brin-baies-2.svg"); aspect-ratio: 412 / 613; height: 40%; }
+[data-theme="botanique-chat"] .case .deco.houx-1 { background-image: url("../img/deco/chat/houx-1.svg"); aspect-ratio: 542 / 900; height: 44%; }
+[data-theme="botanique-chat"] .case .deco.houx-2 { background-image: url("../img/deco/chat/houx-2.svg"); aspect-ratio: 620 / 900; height: 42%; }
+[data-theme="botanique-chat"] .case .deco.rameau { background-image: url("../img/deco/chat/rameau.svg"); aspect-ratio: 371 / 900; height: 50%; }
+[data-theme="botanique-chat"] .case .deco.rameau-2 { background-image: url("../img/deco/chat/rameau-2.svg"); aspect-ratio: 378 / 900; height: 50%; }
+[data-theme="botanique-chat"] .case .deco.brindille { background-image: url("../img/deco/chat/brindille.svg"); aspect-ratio: 291 / 444; height: 38%; }
+[data-theme="botanique-chat"] .case .deco.branche-baies { background-image: url("../img/deco/chat/branche-baies.svg"); aspect-ratio: 521 / 900; height: 46%; }
+[data-theme="botanique-chat"] .case .deco.brin-g { background-image: url("../img/deco/chat/brin-g.svg"); aspect-ratio: 345 / 748; height: 48%; }
+[data-theme="botanique-chat"] .case .deco.sapin { background-image: url("../img/deco/chat/sapin.svg"); aspect-ratio: 618 / 808; height: 40%; }
+/* La souris dorée trottine au pied d'une porte */
+[data-theme="botanique-chat"] .case .deco.souris { background-image: url("../img/deco/chat/souris-or.svg"); height: 29%; aspect-ratio: 700 / 596; left: 9%; top: auto; bottom: 8%; transform: none; }
+
+/* Case 24 : couronne à l'aquarelle autour du chiffre */
+[data-theme="botanique-chat"] .case .deco.couronne {
+  background-image: url("../img/deco/chat/couronne-feuilles.webp");
+  height: 84%;
+  aspect-ratio: 800 / 792;
+  left: 50%;
+  top: 50%;
+  transform: translate(-52%, -50%);
+  opacity: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+[data-theme="botanique-chat"] .case.grande .numero { position: relative; font-size: 27cqmin; }
+[data-theme="botanique-chat"] .case.aujourdhui .deco.couronne { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2)); }
+
+/* Guirlande à l'aquarelle sous les portes */
+[data-theme="botanique-chat"] .guirlande-bas {
+  display: block;
+  width: min(92%, 520px);
+  aspect-ratio: 1400 / 212;
+  margin: 26px auto 6px;
+  background: url("../img/deco/chat/guirlande-poinsettia.webp") center / contain no-repeat;
+}

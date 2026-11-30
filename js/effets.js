@@ -42,7 +42,7 @@
     let flocons = [];
     let l = 0, h = 0;
     let lutins = null;
-    const clair = () => document.documentElement.dataset.theme === "botanique";
+    const clair = () => (document.documentElement.dataset.theme || "").startsWith("botanique");
     function taille() {
       const r = window.devicePixelRatio || 1;
       l = window.innerWidth; h = window.innerHeight;

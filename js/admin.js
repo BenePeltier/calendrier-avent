@@ -498,7 +498,7 @@
   function vueReglages() {
     const o = donnees.occasion;
     const titre = el("input", { class: "champ", value: o.titre });
-    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or" };
+    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or", "botanique-chat": "Botanique au chat : papier crème, chat et souris, aquarelles" };
     const theme = el("select", { class: "champ", "aria-label": "Apparence du calendrier" },
       Object.entries(THEMES).map(([k, v]) => el("option", { value: k, selected: (o.theme || "nuit-hiver") === k, text: v })));
     const debut = el("input", { class: "champ", type: "date", value: o.date_debut });
@@ -528,7 +528,7 @@
     }));
     let fond = o.image_fond || null, fondChange = false;
     const apercuFond = el("div", { class: "apercu-fond" });
-    const dessinerFond = () => apercuFond.replaceChildren(el("img", { src: fond || (theme.value === "botanique" ? "img/fond-botanique.svg" : "img/fond-noel.svg"), alt: "Image derrière les portes" }));
+    const dessinerFond = () => apercuFond.replaceChildren(el("img", { src: fond || (theme.value.startsWith("botanique") ? "img/fond-botanique.svg" : "img/fond-noel.svg"), alt: "Image derrière les portes" }));
     theme.addEventListener("change", () => dessinerFond());
     dessinerFond();
     const fichierFond = el("input", { type: "file", accept: "image/*", class: "champ" });
