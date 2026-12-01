@@ -157,7 +157,7 @@
   function confettis() {
     if (reduit) return;
     prepareCalque();
-    const couleurs = ["#e8c470", "#c0392b", "#27ae60", "#f7e3a8", "#ffffff", "#5dade2"];
+    const couleurs = document.documentElement.dataset.theme === "coffre" ? ["#ffe7b5", "#f2c879", "#ffffff", "#ffd38a", "#f2a65a", "#e9eefc"] : ["#e8c470", "#c0392b", "#27ae60", "#f7e3a8", "#ffffff", "#5dade2"];
     for (let i = 0; i < 160; i++) {
       const vie = 120 + Math.random() * 80;
       particules.push({
@@ -169,6 +169,59 @@
       });
     }
     lance();
+  }
+
+
+  // ------------------------------------------------------------ ouverture « waouh » d'une case
+  const MOTS_DOUX = ["Rien que pour toi", "Un peu de magie pour aujourd’hui", "Préparé avec amour", "Ouvre grand les yeux", "La magie continue"];
+  function ouverture(rect, numero) {
+    const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    if (reduit) return attendre(200);
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const racine = el("div", "wahoo");
+    racine.setAttribute("aria-hidden", "true");
+    const coffret = el("div", "wahoo-coffret");
+    const fondCoffret = "radial-gradient(circle at 50% 120%, #ffb466 0%, #b8543a 38%, #5a1730 72%, #2a0b1c 100%)";
+    const g = el("div", "battant g"), d = el("div", "battant d");
+    g.style.background = d.style.background = fondCoffret;
+    g.style.backgroundSize = d.style.backgroundSize = "200% 100%";
+    d.style.backgroundPosition = "100% 0";
+    const noeud = el("div", "noeud", String(numero));
+    coffret.append(el("div", "lumiere"), g, d, noeud);
+    const texte = el("div", "wahoo-texte");
+    texte.append(el("small", null, "Jour"), el("b", null, String(numero)), el("span", null, MOTS_DOUX[numero % MOTS_DOUX.length]));
+    racine.append(el("div", "wahoo-voile"), el("div", "wahoo-rayons"), el("div", "wahoo-flash"), coffret, texte);
+    // Le coffret part de la case touchée et vient se poser au centre de l'écran.
+    const cote = Math.min(innerWidth * 0.7, 300);
+    const cx = innerWidth / 2, cy = innerHeight * 0.45;
+    Object.assign(coffret.style, { left: `${cx - cote / 2}px`, top: `${cy - cote / 2}px`, width: `${cote}px`, height: `${cote}px` });
+    document.body.appendChild(racine);
+    const dx = rect.left + rect.width / 2 - cx, dy = rect.top + rect.height / 2 - cy;
+    const k = Math.max(rect.width, rect.height) / cote;
+    coffret.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${k})`, filter: "brightness(1)" },
+      { transform: "translate(0, -12px) scale(1.06)", filter: "brightness(1.15)", offset: 0.75 },
+      { transform: "translate(0, 0) scale(1)", filter: "brightness(1)" },
+    ], { duration: 700, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "both" });
+    requestAnimationFrame(() => racine.classList.add("actif"));
+    vibre([15, 60, 15]);
+    return (async () => {
+      await attendre(720);
+      racine.classList.add("tremble");
+      vibre([10, 30, 10, 30, 10]);
+      await attendre(520);
+      racine.classList.add("ouvre", "eclat");
+      carillon();
+      vibre([40, 30, 90]);
+      poussiereEtoiles(cx, cy);
+      setTimeout(() => poussiereEtoiles(cx, cy), 140);
+      setTimeout(confettis, 200);
+      await attendre(420);
+      racine.classList.add("revele");
+      await attendre(1500);
+      racine.classList.add("fin");
+      setTimeout(() => racine.remove(), 600);
+    })();
   }
 
   // ------------------------------------------------------------ sons
@@ -284,5 +337,5 @@
     minuteur = setTimeout(() => t.classList.remove("visible"), duree || 2800);
   }
 
-  window.Effets = { neige, poussiereEtoiles, confettis, carillon, fanfare, erreur, morse, clochette, melodie, contexte, vibre, toast, sonActif, basculeSon };
+  window.Effets = { neige, poussiereEtoiles, confettis, ouverture, carillon, fanfare, erreur, morse, clochette, melodie, contexte, vibre, toast, sonActif, basculeSon };
 })();

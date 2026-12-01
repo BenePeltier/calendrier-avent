@@ -20,14 +20,14 @@
   <link rel="apple-touch-icon" href="icone-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261201g">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@400;500;600;700;800&family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261201h">
   <script>
     // Applique tout de suite l'apparence du calendrier (gardée lors de la visite précédente).
     try {
       var m = location.search.match(/[?&]c=([^&#]+)/), s = m ? decodeURIComponent(m[1]) : localStorage.getItem("cal-slug");
-      var t = s && localStorage.getItem("cal-theme:" + s);
-      if (t) document.documentElement.setAttribute("data-theme", t);
+      var t = (s && localStorage.getItem("cal-theme:" + s)) || "coffre";
+      document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
 </head>
@@ -46,10 +46,10 @@
     <div id="contenu"><p class="chargement">Chargement de la magie…</p></div>
     <div class="guirlande-bas" aria-hidden="true"></div>
   </main>
-  <script src="js/config.js?v=20261201g"></script>
-  <script src="js/api.js?v=20261201g"></script>
-  <script src="js/effets.js?v=20261201g"></script>
-  <script src="js/jeux.js?v=20261201g"></script>
-  <script src="js/app.js?v=20261201g"></script>
+  <script src="js/config.js?v=20261201h"></script>
+  <script src="js/api.js?v=20261201h"></script>
+  <script src="js/effets.js?v=20261201h"></script>
+  <script src="js/jeux.js?v=20261201h"></script>
+  <script src="js/app.js?v=20261201h"></script>
 </body>
 </html>

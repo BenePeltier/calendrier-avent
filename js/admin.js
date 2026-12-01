@@ -498,7 +498,7 @@
   function vueReglages() {
     const o = donnees.occasion;
     const titre = el("input", { class: "champ", value: o.titre });
-    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or"};
+    const THEMES = { coffre: "Le Coffre : nuit d’hiver moderne, lumières chaudes", "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or"};
     const theme = el("select", { class: "champ", "aria-label": "Apparence du calendrier" },
       Object.entries(THEMES).map(([k, v]) => el("option", { value: k, selected: (o.theme || "nuit-hiver") === k, text: v })));
     const debut = el("input", { class: "champ", type: "date", value: o.date_debut });

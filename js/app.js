@@ -48,7 +48,7 @@
   // Une variante reprend tout le thème « botanique » et change seulement ses ornements.
   const themeDeBase = (t) => (t && t.startsWith("botanique") ? "botanique" : t);
   // Gardée sur le téléphone pour l'appliquer dès le chargement suivant, sans éclair de l'autre thème.
-  const COULEUR_BARRE = { botanique: "#f3ead8" };
+  const COULEUR_BARRE = { botanique: "#f3ead8", coffre: "#070b1a" };
   function appliquerTheme(theme) {
     const t = theme && theme !== "nuit-hiver" ? theme : "";
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
@@ -170,6 +170,8 @@
   async function chargerFond() {
     const version = etat.fond || `defaut-${etat.theme || ""}`;
     if (fond.version === version && fond.img) return fond;
+    // Thème « coffre » : pas d'illustration par défaut, seulement la photo choisie par l'organisateur.
+    if (!etat.fond && themeDeBase(etat.theme) === "coffre") { fond = { version, src: null, img: null }; return fond; }
     let src = FONDS_THEME[themeDeBase(etat.theme)] || FOND_DEFAUT;
     if (etat.fond) {
       const cle = `cal-fond-${slug}`;
@@ -301,12 +303,9 @@
     const premiereFois = !c.ouverte;
     const promesse = rpc("cal_ouvrir", { p_slug: slug, p_joueur: joueur, p_numero: c.numero });
     if (premiereFois) {
-      bouton.classList.add("anim-ouverture");
       const r = bouton.getBoundingClientRect();
-      E.carillon();
-      E.vibre([20, 40, 60]);
-      setTimeout(() => E.poussiereEtoiles(r.left + r.width / 2, r.top + r.height / 2), 250);
-      await new Promise((ok) => setTimeout(ok, 1000));
+      bouton.classList.add("anim-ouverture");
+      await E.ouverture(r, c.numero);
     }
     try {
       const donnees = await promesse;

@@ -1351,3 +1351,194 @@ a.btn { text-decoration: none; }
   margin: 26px auto 6px;
   background: url("../img/deco/chat/guirlande-poinsettia.webp") center / contain no-repeat;
 }
+
+/* ============================================================ thème « coffre » : nuit d'hiver moderne, lumières chaudes */
+
+:root[data-theme="coffre"] {
+  --nuit-1: #070b1a;
+  --nuit-2: #0d1430;
+  --nuit-3: #1a2350;
+  --or: #f2c879;
+  --or-clair: #ffe7b5;
+  --or-fonce: #c9923f;
+  --bordeaux: #6e1426;
+  --sapin: #163d33;
+  --texte: #f7f1e6;
+  --texte-doux: #b9bdd6;
+  --carte: rgba(255, 255, 255, 0.06);
+  --carte-bord: rgba(255, 231, 181, 0.18);
+  --rayon: 18px;
+  --ombre: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --police-titre: "Fraunces", Georgia, serif;
+  --police-texte: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --chaud: rgba(255, 176, 92, 0.55);
+}
+[data-theme="coffre"] body {
+  background:
+    radial-gradient(circle at 10% 22%, rgba(255, 190, 110, 0.14), transparent 90px),
+    radial-gradient(circle at 92% 10%, rgba(255, 214, 150, 0.12), transparent 130px),
+    radial-gradient(circle at 85% 70%, rgba(255, 160, 90, 0.08), transparent 160px),
+    radial-gradient(circle at 6% 85%, rgba(255, 200, 140, 0.08), transparent 140px),
+    radial-gradient(ellipse 120% 60% at 50% 110%, rgba(255, 150, 70, 0.22), transparent 60%),
+    radial-gradient(ellipse 90% 70% at 50% -10%, #1c2656 0%, #0d1430 45%, #070b1a 100%) fixed;
+  background-color: #070b1a;
+}
+[data-theme="coffre"] .page { max-width: 600px; padding-top: 12px; }
+[data-theme="coffre"] .titre {
+  font-family: var(--police-titre);
+  font-weight: 300;
+  font-style: italic;
+  font-variation-settings: "opsz" 144, "SOFT" 100;
+  font-size: clamp(38px, 11vw, 54px);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: 0 0 28px rgba(255, 190, 110, 0.45);
+  margin: 18px 0 6px;
+}
+[data-theme="coffre"] .sous-titre { font-size: 14px; letter-spacing: 0.02em; color: var(--texte-doux); margin-bottom: 22px; }
+[data-theme="coffre"] .puce, [data-theme="coffre"] .bouton-icone {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-weight: 600;
+}
+[data-theme="coffre"] .bandeau { border-radius: 16px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 231, 181, 0.16); font-size: 15px; }
+
+/* La grille : des fenêtres givrées, éclairées de l'intérieur quand c'est le jour. */
+[data-theme="coffre"] .calendrier { --cote: calc((min(100vw, 600px) - 32px - 36px) / 4); gap: 12px; perspective: 1400px; }
+[data-theme="coffre"] .case, [data-theme="coffre"] .case .interieur, [data-theme="coffre"] .case .porte { border-radius: 18px; }
+[data-theme="coffre"] .case .porte {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.10), transparent 55%),
+    linear-gradient(160deg, rgba(40, 52, 110, 0.75), rgba(14, 20, 48, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 26px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+[data-theme="coffre"] .case.c0 .porte, [data-theme="coffre"] .case.c1 .porte,
+[data-theme="coffre"] .case.c2 .porte, [data-theme="coffre"] .case.c3 .porte { background-color: transparent; }
+[data-theme="coffre"] .case .porte::before { inset: 0; border: none; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 40%); }
+[data-theme="coffre"] .case .porte::after { display: none; }
+[data-theme="coffre"] .case .numero {
+  font-family: var(--police-titre);
+  font-weight: 300;
+  font-variation-settings: "opsz" 144;
+  font-size: clamp(28px, 8.5vw, 40px);
+  color: rgba(247, 241, 230, 0.92);
+  letter-spacing: -0.03em;
+  text-shadow: none;
+}
+[data-theme="coffre"] .case.grande { grid-column: 1 / -1; grid-row: span 2; }
+[data-theme="coffre"] .case.grande .numero { font-size: clamp(80px, 26vw, 130px); font-style: italic; }
+[data-theme="coffre"] .case.grande .porte::after {
+  display: block; content: "Le grand jour"; background: none; box-shadow: none; width: auto; height: auto; margin: 0;
+  top: auto; bottom: 16px; left: 0; right: 0; text-align: center; color: rgba(255, 231, 181, 0.75);
+  font: 600 12px/1 var(--police-texte); letter-spacing: 0.3em; text-transform: uppercase;
+}
+[data-theme="coffre"] .case.large .numero { font-size: clamp(36px, 11vw, 52px); }
+[data-theme="coffre"] .case .cadenas { display: none; }
+[data-theme="coffre"] .case.verrouillee .porte { filter: none; opacity: 0.55; }
+[data-theme="coffre"] .case.verrouillee .porte .numero { color: rgba(201, 207, 235, 0.65); }
+[data-theme="coffre"] .case.verrouillee .porte::after {
+  display: block; content: "❄"; background: none; box-shadow: none; width: auto; height: auto;
+  top: auto; bottom: 8px; right: 10px; margin: 0; font-size: 11px; color: rgba(201, 207, 235, 0.5);
+}
+
+/* Disponible : la fenêtre s'allume, chaude comme une maison la nuit de Noël. */
+[data-theme="coffre"] .case.disponible .porte {
+  background:
+    radial-gradient(circle at 50% 115%, rgba(255, 170, 80, 0.75), rgba(255, 140, 60, 0.18) 55%, transparent 75%),
+    linear-gradient(160deg, rgba(70, 48, 70, 0.9), rgba(30, 22, 52, 0.95));
+  border: 1px solid rgba(255, 214, 150, 0.55);
+  animation: coffre-respire 3.2s ease-in-out infinite;
+}
+[data-theme="coffre"] .case.disponible .numero { color: var(--or-clair); text-shadow: 0 0 18px rgba(255, 200, 120, 0.7); }
+@keyframes coffre-respire {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 170, 80, 0), 0 10px 26px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 34px rgba(255, 170, 80, 0.55), 0 10px 26px rgba(0, 0, 0, 0.35); }
+}
+[data-theme="coffre"] .case.aujourdhui::before {
+  content: "Aujourd’hui";
+  position: absolute; z-index: 3; top: -9px; left: 50%; transform: translateX(-50%);
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(90deg, #ffd38a, #f2a65a); color: #2a1408;
+  font: 700 10px/1.6 var(--police-texte); letter-spacing: 0.04em; text-transform: uppercase;
+  box-shadow: 0 4px 14px rgba(255, 170, 80, 0.5);
+}
+
+/* Derrière la porte : velours et lettre dorée. */
+[data-theme="coffre"] .case .interieur {
+  background: radial-gradient(circle at 50% 35%, #7a1e33 0%, #3b0c1b 70%, #24060f 100%);
+  color: var(--or-clair);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
+}
+[data-theme="coffre"] .case .flocon-case { font-family: var(--police-titre); font-weight: 600; color: var(--or-clair); text-shadow: 0 0 14px rgba(255, 200, 120, 0.8); }
+[data-theme="coffre"] .case .points-case { color: rgba(255, 231, 181, 0.8); }
+[data-theme="coffre"] .case.ouverte .porte { transform: rotateY(-34deg); }
+
+/* Fenêtres et boutons du jeu. */
+[data-theme="coffre"] .fenetre { border-radius: 24px; background: linear-gradient(180deg, #151d44, #0b1130); border: 1px solid rgba(255, 231, 181, 0.16); }
+[data-theme="coffre"] .btn { border-radius: 999px; font-weight: 700; }
+[data-theme="coffre"] .btn.plein, [data-theme="coffre"] .btn:not(.secondaire) { background: linear-gradient(90deg, #ffd38a, #f2a65a); color: #2a1408; border-color: transparent; }
+
+/* ============================================================ ouverture « waouh » (tous thèmes) */
+
+.wahoo { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: grid; place-items: center; }
+.wahoo-voile { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(20, 12, 30, 0.55), rgba(3, 5, 14, 0.94)); opacity: 0; transition: opacity 0.45s ease; }
+.wahoo.actif .wahoo-voile { opacity: 1; }
+.wahoo-rayons {
+  position: absolute; width: 160vmax; height: 160vmax; left: 50%; top: 45%; margin: -80vmax 0 0 -80vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 140, 0.16) 0deg 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); mask: radial-gradient(circle, #000 0, transparent 55%);
+  opacity: 0; transform: scale(0.4) rotate(0deg);
+}
+.wahoo.eclat .wahoo-rayons { opacity: 1; transform: scale(1) rotate(40deg); transition: opacity 0.4s ease, transform 2.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.wahoo-coffret { position: fixed; z-index: 2; perspective: 900px; transform-origin: center; }
+.wahoo-coffret .battant {
+  position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden;
+  background: inherit; border: 1px solid rgba(255, 214, 150, 0.55);
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.15, 1);
+  backface-visibility: hidden;
+}
+.wahoo-coffret .battant.g { left: 0; border-radius: 22px 0 0 22px; transform-origin: left center; border-right: none; }
+.wahoo-coffret .battant.d { right: 0; border-radius: 0 22px 22px 0; transform-origin: right center; border-left: none; }
+.wahoo-coffret .battant::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; background: linear-gradient(180deg, #ffe7b5, #c9923f); }
+.wahoo-coffret .battant.g::after { right: 0; }
+.wahoo-coffret .battant.d::after { left: 0; }
+.wahoo-coffret .noeud {
+  position: absolute; z-index: 2; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4d6, #f2c879 45%, #a9722a);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 30px rgba(255, 200, 120, 0.6);
+  display: grid; place-items: center; color: #3a1c06; font: 600 clamp(30px, 9vw, 46px)/1 "Fraunces", Georgia, serif;
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.4s ease;
+}
+.wahoo-coffret .lumiere {
+  position: absolute; inset: 8%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, #fff 0%, #ffe3a6 30%, rgba(255, 170, 80, 0.6) 55%, transparent 72%);
+  opacity: 0; transform: scale(0.3);
+}
+.wahoo.ouvre .battant.g { transform: rotateY(-118deg); }
+.wahoo.ouvre .battant.d { transform: rotateY(118deg); }
+.wahoo.ouvre .noeud { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+.wahoo.ouvre .lumiere { opacity: 1; transform: scale(2.6); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease; }
+.wahoo.tremble .wahoo-coffret { animation: wahoo-tremble 0.5s ease-in-out; }
+@keyframes wahoo-tremble {
+  0%, 100% { rotate: 0deg; } 20% { rotate: -4deg; } 40% { rotate: 4deg; } 60% { rotate: -3deg; } 80% { rotate: 2deg; }
+}
+.wahoo-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255, 246, 220, 0.95), rgba(255, 200, 120, 0.35) 35%, transparent 70%); opacity: 0; }
+.wahoo.eclat .wahoo-flash { animation: wahoo-flash 1s ease-out forwards; }
+@keyframes wahoo-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.wahoo-texte { position: absolute; z-index: 3; top: 45%; left: 0; right: 0; text-align: center; transform: translateY(-50%); opacity: 0; color: #fff4dc; }
+.wahoo-texte small { display: block; font: 600 13px/1 "Manrope", system-ui, sans-serif; letter-spacing: 0.32em; text-transform: uppercase; color: #ffd38a; margin-bottom: 10px; }
+.wahoo-texte b { display: block; font: 300 italic clamp(96px, 34vw, 160px)/0.9 "Fraunces", Georgia, serif; letter-spacing: -0.04em; text-shadow: 0 0 40px rgba(255, 190, 110, 0.85), 0 0 90px rgba(255, 150, 70, 0.5); }
+.wahoo-texte span { display: block; margin-top: 14px; font: 500 16px/1.3 "Manrope", system-ui, sans-serif; color: #e9dcc6; }
+.wahoo.revele .wahoo-texte { animation: wahoo-texte 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes wahoo-texte { 0% { opacity: 0; transform: translateY(-50%) scale(0.6); filter: blur(8px); } 100% { opacity: 1; transform: translateY(-50%) scale(1); filter: blur(0); } }
+.wahoo.fin { transition: opacity 0.5s ease; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wahoo * { transition: none !important; animation: none !important; } }
+.wahoo.revele .lumiere { opacity: 0.3; transition: opacity 0.9s ease, transform 0.9s ease; }
+.wahoo.revele .wahoo-flash { opacity: 0; }
+.wahoo-coffret .battant::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: linear-gradient(90deg, #c9923f, #ffe7b5, #c9923f); }
