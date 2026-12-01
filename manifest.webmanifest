@@ -1,10 +1,10 @@
 {
-  "name": "Calendrier de l’Avent",
-  "short_name": "Avent",
+  "name": "Le Coffre de l’Avent",
+  "short_name": "Le Coffre",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3ead8",
-  "theme_color": "#f3ead8",
+  "background_color": "#0f1b33",
+  "theme_color": "#0f1b33",
   "lang": "fr",
   "icons": [
     { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },

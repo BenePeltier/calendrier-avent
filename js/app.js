@@ -65,7 +65,7 @@
     puceScore.addEventListener("click", () => { if (etat && etat.moi) panneauScore(); });
 
     if (!slug) {
-      contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien est incomplet. Demande le bon lien à l’organisatrice." }));
+      contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien est incomplet. Demande le bon lien à l’organisateur." }));
       return;
     }
     try {
@@ -474,7 +474,7 @@
           } else extra.push(blocIndices());
           parties.push(el("div", { class: "bloc" }, extra));
         } else if (t === "defi") {
-          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: (d.contenu && d.contenu.validation) || "Défi relevé ? Envoie ta photo sur le groupe de la famille : l’organisatrice validera tes points ici." })));
+          parties.push(el("div", { class: "bloc" }, el("p", { class: "consigne", style: "margin:0", text: (d.contenu && d.contenu.validation) || "Défi relevé ? Envoie ta photo sur le groupe de la famille : l’organisateur validera tes points ici." })));
         }
       } else {
         const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");

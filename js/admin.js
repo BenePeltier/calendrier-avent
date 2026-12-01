@@ -22,7 +22,7 @@
     cadenas: "Cadenas à code", motsmeles: "Mots mêlés", puzzle: "Puzzle photo", audio: "Sons", t9: "Vieux téléphone", finale: "Grande finale",
     grille_logique: "Enquête (grille logique)", simon: "Simon des clochettes", sudoku: "Sudoku", taquin: "Taquin (photo à reformer)",
     mots_croises: "Mots croisés", intrus: "Trouve l’intrus", compte: "Le compte est bon", bougies: "Bougies magiques", etoiles: "Attrape les étoiles",
-    equipe: "Mission d’équipe (une table chacune)", cartes: "Jeu de cartes (plus ou moins)", differences: "Jeu des différences",
+    equipe: "Mission d’équipe (une part chacun)", cartes: "Jeu de cartes (plus ou moins)", differences: "Jeu des différences",
   };
   const TYPES = { enigme: "Énigme (une réponse)", liste: "Liste (plusieurs réponses)", essais: "Essais corrigés", score: "Jeu à score", quiz: "Quiz", defi: "Défi validé à la main" };
   const NIVEAUX = { junior: "Junior", expert: "Expert" };
@@ -44,7 +44,7 @@
     };
     bouton.addEventListener("click", go);
     champ.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-    contenu.replaceChildren(el("div", { class: "bloc" }, el("label", { text: "Code PIN de l’organisatrice" }), champ, msg, bouton));
+    contenu.replaceChildren(el("div", { class: "bloc" }, el("label", { text: "Code PIN de l’organisateur" }), champ, msg, bouton));
     champ.focus();
   }
 
@@ -498,7 +498,7 @@
   function vueReglages() {
     const o = donnees.occasion;
     const titre = el("input", { class: "champ", value: o.titre });
-    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or", "botanique-chat": "Botanique au chat : papier crème, chat et souris, aquarelles" };
+    const THEMES = { "nuit-hiver": "Nuit d’hiver : bleu nuit et or", botanique: "Botanique : papier crème, vert sapin et or"};
     const theme = el("select", { class: "champ", "aria-label": "Apparence du calendrier" },
       Object.entries(THEMES).map(([k, v]) => el("option", { value: k, selected: (o.theme || "nuit-hiver") === k, text: v })));
     const debut = el("input", { class: "champ", type: "date", value: o.date_debut });
@@ -516,7 +516,7 @@
       const euros = (t) => Math.min(m, Math.round((m * Math.max(t, 0)) / pm));
       const vraies = donnees.joueurs.filter((j) => !j.test);
       apercuBon.textContent = `${espaces(pm)} points donnent ${m}\u00a0€ (arrondi à l’euro, jamais plus de ${m}\u00a0€). Aujourd’hui : `
-        + (vraies.map((j) => `${j.prenom} ${espaces(j.total || 0)} point${(j.total || 0) >= 2 ? "s" : ""} → ${euros(j.total || 0)}\u00a0€`).join(", ") || "aucune joueuse") + ".";
+        + (vraies.map((j) => `${j.prenom} ${espaces(j.total || 0)} point${(j.total || 0) >= 2 ? "s" : ""} → ${euros(j.total || 0)}\u00a0€`).join(", ") || "aucun joueur") + ".";
     }
     eurosMax.addEventListener("input", majBon); pointsMax.addEventListener("input", majBon); majBon();
     const classement = el("input", { type: "checkbox", checked: o.classement_visible });
@@ -576,7 +576,7 @@
         el("label", { text: "Apparence" }), theme,
         el("div", { class: "deux" }, el("div", {}, el("label", { text: "Premier jour" }), debut), el("div", {}, el("label", { text: "Heure d’ouverture" }), heure)),
         el("label", { text: "Message final (affiché le 24 à la fin de la finale)" }), final,
-        el("p", { class: "consigne", text: "Dans le message, {prenom}, {points} et {euros} sont remplacés pour chaque joueuse : son prénom, son total de points et le montant de son bon." }),
+        el("p", { class: "consigne", text: "Dans le message, {prenom}, {points} et {euros} sont remplacés pour chaque joueur : son prénom, son total de points et le montant de son bon." }),
         el("div", { class: "deux" }, el("div", {}, el("label", { text: "Bon cadeau : montant maximum (€)" }), eurosMax), el("div", {}, el("label", { text: "Points pour ce maximum" }), pointsMax)),
         apercuBon,
         el("div", { class: "actions" }, enregistrer), msg),

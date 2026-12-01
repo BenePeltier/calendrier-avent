@@ -12,9 +12,7 @@ import pathlib, re
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {
-    "mysteres": "Les Mystères de l’Avent",
-    "chalendrier": "Le Calendar-love",  # ancien nom, lien déjà envoyé à Gilles
-    "calendar-love": "Le Calendar-love",
+    "coffre": "Le Coffre de l’Avent",
 }
 
 source = (RACINE / "index.html").read_text(encoding="utf-8")
