@@ -1459,7 +1459,8 @@
     },
 
     // Plus ou moins avec un jeu de 52 cartes : la suivante sera-t-elle plus haute ou plus basse ?
-    // Chaque bonne réponse fait tomber une pièce de la liste « tenue » ; au bout de « vies » erreurs, la partie s'arrête.
+    // Chaque bonne réponse fait tomber une pièce de la liste « tenue » (ou la fait gagner, si style_liste vaut « gagne ») ;
+    // au bout de « vies » erreurs, la partie s'arrête.
     cartes: (c, etat, outils) => {
       const zone = el("div");
       const restant = etat.tentatives_max - etat.tentatives;
@@ -1506,7 +1507,7 @@
           if (ok) {
             bons++;
             const t = tenue[bons - 1];
-            if (t && liste.children[bons - 1]) liste.children[bons - 1].classList.add("tombee");
+            if (t && liste.children[bons - 1]) liste.children[bons - 1].classList.add(c.style_liste === "gagne" ? "gagnee" : "tombee");
             msg.className = "message centre-texte succes";
             msg.textContent = `${b.v === a.v ? "Égalité, je te l’accorde. " : ""}${t ? `${t.e} ${t.phrase || t.n}` : "Bien vu !"}`;
             window.Effets.clochette(880, 0.25); window.Effets.vibre(15);
