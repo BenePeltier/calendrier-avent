@@ -14,7 +14,25 @@
     x.scale(r, r);
     const m = t / r / 2;
     x.translate(m, m);
-    if (lueur) { x.shadowColor = "rgba(255, 236, 200, 0.9)"; x.shadowBlur = Math.max(2, rayon / 2.5); }
+    if (lueur) {
+      // Vrai cristal de neige : six bras fins et longs, des petites branches en V, une lueur légère.
+      x.shadowColor = "rgba(210, 230, 255, 0.8)"; x.shadowBlur = Math.max(1.5, rayon / 5);
+      x.strokeStyle = "#ffffff";
+      x.lineCap = "round";
+      x.lineWidth = Math.max(0.7, rayon / 16);
+      const branches = rayon < 5 ? [] : rayon < 8 ? [[0.55, 0.32]] : [[0.38, 0.26], [0.62, 0.3], [0.82, 0.16]];
+      for (let k = 0; k < 6; k++) {
+        x.save(); x.rotate((k * Math.PI) / 3);
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -rayon);
+        for (const [p, b] of branches) {
+          const L = rayon * b, ax = Math.sin(Math.PI / 3) * L, ay = Math.cos(Math.PI / 3) * L;
+          x.moveTo(0, -rayon * p); x.lineTo(-ax, -rayon * p - ay);
+          x.moveTo(0, -rayon * p); x.lineTo(ax, -rayon * p - ay);
+        }
+        x.stroke(); x.restore();
+      }
+      return { c, m };
+    }
     else { x.shadowColor = "rgba(40, 60, 45, 0.45)"; x.shadowBlur = 2.5; x.shadowOffsetY = 0.6; }
     x.fillStyle = x.strokeStyle = "#ffffff";
     if (!cristal) {
@@ -45,7 +63,7 @@
     const coffre = () => document.documentElement.dataset.theme === "coffre";
     // Thème « coffre » : de vrais flocons, de toutes tailles. Les proches sont grands, lumineux et rapides ;
     // les lointains petits, pâles et lents : ça donne de la profondeur.
-    const TAILLES = [3.5, 5, 7, 9.5, 13];
+    const TAILLES = [3.5, 5.5, 8, 11, 15];
     function taille() {
       const r = window.devicePixelRatio || 1;
       l = window.innerWidth; h = window.innerHeight;
@@ -72,7 +90,7 @@
           f.y += 0.25 + z * 1.1; f.d += 0.008 + z * 0.01; f.x += Math.sin(f.d) * (0.2 + z * 0.5); f.rot += f.vr * (0.5 + z);
           if (f.y > h + 20) { f.y = -20; f.x = Math.random() * l; }
           const s = lutins.coffre[Math.min(4, Math.floor(z * 5))];
-          ctx.globalAlpha = 0.22 + z * 0.7;
+          ctx.globalAlpha = 0.35 + z * 0.6;
           ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
           ctx.drawImage(s.c, -s.m, -s.m, s.m * 2, s.m * 2); ctx.restore();
         }
