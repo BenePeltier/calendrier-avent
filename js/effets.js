@@ -5,7 +5,7 @@
   // ------------------------------------------------------------ neige de fond
   // Thème de nuit : petits points blancs. Thème « botanique » (papier clair) : points et cristaux blancs
   // ourlés d'une ombre douce pour rester visibles, qui tombent devant les portes en tournant doucement.
-  function lutin(rayon, cristal) {
+  function lutin(rayon, cristal, lueur) {
     const r = window.devicePixelRatio || 1;
     const t = Math.ceil((rayon * 2 + 8) * r);
     const c = document.createElement("canvas");
@@ -14,9 +14,8 @@
     x.scale(r, r);
     const m = t / r / 2;
     x.translate(m, m);
-    x.shadowColor = "rgba(40, 60, 45, 0.45)";
-    x.shadowBlur = 2.5;
-    x.shadowOffsetY = 0.6;
+    if (lueur) { x.shadowColor = "rgba(255, 236, 200, 0.9)"; x.shadowBlur = Math.max(2, rayon / 2.5); }
+    else { x.shadowColor = "rgba(40, 60, 45, 0.45)"; x.shadowBlur = 2.5; x.shadowOffsetY = 0.6; }
     x.fillStyle = x.strokeStyle = "#ffffff";
     if (!cristal) {
       x.beginPath(); x.arc(0, 0, rayon, 0, Math.PI * 2); x.fill();
@@ -43,6 +42,10 @@
     let l = 0, h = 0;
     let lutins = null;
     const clair = () => (document.documentElement.dataset.theme || "").startsWith("botanique");
+    const coffre = () => document.documentElement.dataset.theme === "coffre";
+    // Thème « coffre » : de vrais flocons, de toutes tailles. Les proches sont grands, lumineux et rapides ;
+    // les lointains petits, pâles et lents : ça donne de la profondeur.
+    const TAILLES = [3.5, 5, 7, 9.5, 13];
     function taille() {
       const r = window.devicePixelRatio || 1;
       l = window.innerWidth; h = window.innerHeight;
@@ -57,10 +60,26 @@
         d: Math.random() * Math.PI * 2, a: 0.35 + Math.random() * 0.55,
         // Thème clair : un flocon sur quatre est un cristal, qui tourne.
         cristal: Math.random() < 0.25, rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.02,
+        z: Math.pow(Math.random(), 1.8),
       }));
     }
     function boucle() {
       ctx.clearRect(0, 0, l, h);
+      if (coffre()) {
+        if (!lutins || !lutins.coffre) lutins = { coffre: TAILLES.map((r) => lutin(r, true, true)) };
+        for (const f of flocons) {
+          const z = f.z;
+          f.y += 0.25 + z * 1.1; f.d += 0.008 + z * 0.01; f.x += Math.sin(f.d) * (0.2 + z * 0.5); f.rot += f.vr * (0.5 + z);
+          if (f.y > h + 20) { f.y = -20; f.x = Math.random() * l; }
+          const s = lutins.coffre[Math.min(4, Math.floor(z * 5))];
+          ctx.globalAlpha = 0.22 + z * 0.7;
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+          ctx.drawImage(s.c, -s.m, -s.m, s.m * 2, s.m * 2); ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+        if (!reduit) requestAnimationFrame(boucle);
+        return;
+      }
       const theme = clair();
       if (theme && !lutins) lutins = { points: [1.4, 2.1, 2.9].map((r) => lutin(r, false)), cristaux: [5, 7, 9].map((r) => lutin(r, true)) };
       for (const f of flocons) {
