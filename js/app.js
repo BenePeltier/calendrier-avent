@@ -161,13 +161,14 @@
   // Nom court de l'appli, propre à chaque page d'entrée (« Le Coffre », « 24 nuits »…).
   const nomAppli = (document.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content || "Le Coffre";
   const couleurAppli = (document.querySelector('meta[name="couleur-appli"]') || {}).content || "#070b1a";
+  const icone = (document.querySelector('meta[name="icone-appli"]') || {}).content || "icone";
   try {
     const lien = document.querySelector('link[rel="manifest"]');
     if (lien && slug) {
       const abs = (f) => new URL(f, document.baseURI).href;
       const m = { name: document.title, short_name: nomAppli, start_url: location.href, scope: abs("./"), display: "standalone",
         background_color: couleurAppli, theme_color: couleurAppli, lang: "fr",
-        icons: [{ src: abs("icone-512.png"), sizes: "512x512", type: "image/png" }, { src: abs("icone-180.png"), sizes: "180x180", type: "image/png" }] };
+        icons: [{ src: abs(icone + "-512.png"), sizes: "512x512", type: "image/png" }, { src: abs(icone + "-180.png"), sizes: "180x180", type: "image/png" }] };
       lien.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
     }
   } catch (e) {}
