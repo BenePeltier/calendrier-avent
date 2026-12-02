@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="nuit" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#25317a"/><stop offset=".55" stop-color="#111a44"/><stop offset="1" stop-color="#070b1a"/>
+    </radialGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2cf"/><stop offset=".35" stop-color="#f2c879"/><stop offset=".7" stop-color="#c9923f"/><stop offset="1" stop-color="#8a5a20"/>
+    </linearGradient>
+    <linearGradient id="or2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7b5"/><stop offset="1" stop-color="#b07a2e"/>
+    </linearGradient>
+    <linearGradient id="velours" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a2a43"/><stop offset="1" stop-color="#4a0f20"/>
+    </linearGradient>
+    <radialGradient id="lueur" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff3d6" stop-opacity=".95"/><stop offset=".4" stop-color="#ffc977" stop-opacity=".45"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#nuit)"/>
+  <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#f2c879" stroke-opacity=".35" stroke-width="4"/>
+  <!-- petites étoiles -->
+  <g fill="#ffe7b5">
+    <circle cx="92" cy="104" r="4" opacity=".7"/><circle cx="420" cy="88" r="3" opacity=".6"/><circle cx="448" cy="196" r="3.5" opacity=".5"/>
+    <circle cx="70" cy="230" r="3" opacity=".5"/><circle cx="130" cy="58" r="2.5" opacity=".5"/>
+    <path d="M392 132 l7 19 19 7 -19 7 -7 19 -7 -19 -19 -7 19 -7z" opacity=".95"/>
+  </g>
+  <!-- lumière qui sort du coffre -->
+  <ellipse cx="256" cy="232" rx="190" ry="120" fill="url(#lueur)"/>
+  <!-- corps du coffre -->
+  <rect x="120" y="262" width="272" height="168" rx="22" fill="url(#velours)" stroke="url(#or)" stroke-width="10"/>
+  <rect x="232" y="262" width="48" height="168" fill="url(#or2)"/>
+  <!-- couvercle -->
+  <rect x="104" y="214" width="304" height="62" rx="18" fill="url(#velours)" stroke="url(#or)" stroke-width="10"/>
+  <rect x="232" y="214" width="48" height="62" fill="url(#or2)"/>
+  <!-- noeud -->
+  <path d="M256 214 C 214 150, 152 160, 166 196 C 176 222, 226 220, 256 214 Z" fill="url(#or)" stroke="#8a5a20" stroke-width="4"/>
+  <path d="M256 214 C 298 150, 360 160, 346 196 C 336 222, 286 220, 256 214 Z" fill="url(#or)" stroke="#8a5a20" stroke-width="4"/>
+  <circle cx="256" cy="212" r="20" fill="url(#or2)" stroke="#8a5a20" stroke-width="4"/>
+</svg>
