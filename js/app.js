@@ -217,7 +217,10 @@
     const g = contenu.querySelector(".calendrier");
     if (!g) return;
     const gap = parseFloat(getComputedStyle(g).rowGap) || 10;
-    const cellules = [...g.children].reduce((n, c) => n + (c.classList.contains("grande") ? 4 : c.classList.contains("large") ? 2 : 1), 0);
+    const cellules = [...g.children].reduce((n, c) => {
+      const st = getComputedStyle(c), span = (v) => Number((v.match(/span (\d+)/) || [0, 1])[1]);
+      return n + span(st.gridColumnStart + " " + st.gridColumnEnd) * span(st.gridRowStart + " " + st.gridRowEnd);
+    }, 0);
     const lignes = Math.ceil(cellules / 4);
     const haut = g.getBoundingClientRect().top + window.scrollY;
     const bas = parseFloat(getComputedStyle(document.querySelector(".page")).paddingBottom) || 16;
@@ -225,7 +228,7 @@
     if (!hauteurEcran || window.innerWidth !== largeurEcran) { hauteurEcran = window.innerHeight; largeurEcran = window.innerWidth; }
     const dispo = hauteurEcran - haut - bas;
     const largeur = (g.clientWidth - 3 * gap) / 4;
-    const h = Math.max(58, Math.min(largeur, (dispo - (lignes - 1) * gap) / lignes));
+    const h = Math.max(48, Math.min(largeur, (dispo - (lignes - 1) * gap) / lignes));
     g.style.gridAutoRows = `${Math.floor(h)}px`;
   }
   window.addEventListener("resize", () => { if (window.innerWidth !== largeurEcran) { hauteurEcran = 0; ajusterGrille(); } });
@@ -251,7 +254,7 @@
       const jour = duJour && duJour.numero === c.numero && s !== "verrouillee" ? " aujourdhui" : "";
       const decos = DECOS[etat.theme] || DECOS.botanique;
       const deco = decos[c.numero] ? el("span", { class: `deco ${decos[c.numero]}`, "aria-hidden": "true" }) : null;
-      const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}${jour}`, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
+      const b = el("button", { class: `case c${c.numero % 4} ${s}${taille}${jour}`, "data-n": c.numero, type: "button", "aria-label": `Case ${c.numero}, ${libelle}` },
         el("div", { class: "interieur" }, interieur),
         el("div", { class: "porte" }, deco, el("span", { class: "numero", text: c.numero }), s === "verrouillee" ? el("span", { class: "cadenas", text: "🔒" }) : null));
       b.addEventListener("click", () => toucherCase(c, b));

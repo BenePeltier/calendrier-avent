@@ -1682,3 +1682,11 @@ a.btn { text-decoration: none; }
   background: linear-gradient(90deg, #8e2440, #6b1a2e); color: #fff4dc; border: 1px solid rgba(242, 200, 121, 0.8);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
+
+/* Quelques cases de tailles différentes (calendrier des garçons) : 2 larges, 2 hautes, le 24 en grand, le 1 en large.
+   Pavage sur 4 colonnes et 8 rangées, sans trou : l'ordre des cases (position) est pensé pour ça. */
+[data-theme="coffre"] .calendrier { grid-auto-flow: row; }
+[data-theme="coffre"] .case[data-n="20"], [data-theme="coffre"] .case[data-n="13"] { grid-column: span 2; }
+[data-theme="coffre"] .case[data-n="5"], [data-theme="coffre"] .case[data-n="12"] { grid-row: span 2; }
+[data-theme="coffre"] .case[data-n="20"] .numero, [data-theme="coffre"] .case[data-n="13"] .numero,
+[data-theme="coffre"] .case[data-n="5"] .numero, [data-theme="coffre"] .case[data-n="12"] .numero { font-size: clamp(32px, 9.5vw, 46px); font-style: italic; }
