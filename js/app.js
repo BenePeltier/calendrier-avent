@@ -69,18 +69,14 @@
       return;
     }
     try {
+      // Lien personnel ?j=<clé du joueur> : chacun a le sien, on ne peut pas jouer à la place de l'autre.
+      const cle = new URLSearchParams(location.search).get("j");
+      if (cle && !testId) ecrireJoueuse(cle);
       joueur = testId || lireJoueuse();
       await charger();
       if (testId && !etat.moi) {
         contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien de test ne marche plus. Rouvre-le depuis l’espace parent." }));
         return;
-      }
-      // Page personnelle (ex. /anthony) : le joueur est choisi d'office, sans écran de choix.
-      const prenomPage = (document.querySelector('meta[name="joueur"]') || {}).content;
-      if (prenomPage && !testId) {
-        const norme = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        const j = etat.joueurs.find((x) => norme(x.prenom) === norme(prenomPage));
-        if (j && j.id !== joueur) { joueur = j.id; ecrireJoueuse(joueur); await charger(); }
       }
       if ((!joueur || !etat.moi) && !testId && etat.joueurs.length === 1) {
         // Une seule personne joue : pas besoin de lui demander qui elle est.
@@ -104,6 +100,15 @@
   // ------------------------------------------------------------ choix de la joueuse
 
   function ecranChoix() {
+    // Les clés des joueurs ne sont plus envoyées : sans lien personnel, pas de choix possible.
+    const avecCles = etat && etat.joueurs.some((j) => j.id);
+    if (!avecCles) {
+      if (etat && etat.moi) return;
+      bandeau.classList.add("masque");
+      btnJoueuse.textContent = "…";
+      contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien n’est pas complet : ouvre le lien personnel que Papa t’a envoyé." }));
+      return;
+    }
     bandeau.classList.add("masque");
     btnJoueuse.textContent = "…";
     const boutons = (etat ? etat.joueurs : []).map((j) =>
@@ -133,7 +138,7 @@
   };
 
   function dessinerCalendrier() {
-    btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom} ▾` : "…";
+    btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom}${etat.joueurs.some((j) => j.id) ? " ▾" : ""}` : "…";
     puceScore.replaceChildren(el("span", { class: "symbole-score", "aria-hidden": "true" }), fmtNombre.format(etat.moi ? etat.moi.total : 0));
     puceScore.setAttribute("aria-label", `Mon score : ${pts(etat.moi ? etat.moi.total : 0)}. Voir le détail`);
 

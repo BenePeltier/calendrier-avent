@@ -13,9 +13,9 @@ import pathlib, re
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {
     "coffre": ("Le Coffre de l’Avent", None),
-    # Pages personnelles : le joueur est choisi d'office (balise <meta name="joueur">).
-    "anthony": ("Le Coffre de l’Avent · Anthony", "Anthony"),
-    "matteo": ("Le Coffre de l’Avent · Matteo", "Matteo"),
+    # Pages personnelles : le joueur vient de sa clé secrète dans le lien (?j=…), jamais de ce dépôt.
+    "anthony": ("Le Coffre de l’Avent · Anthony", None),
+    "matteo": ("Le Coffre de l’Avent · Matteo", None),
 }
 
 source = (RACINE / "index.html").read_text(encoding="utf-8")
