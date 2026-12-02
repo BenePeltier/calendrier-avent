@@ -1633,3 +1633,26 @@ a.btn { text-decoration: none; }
 [data-theme="coffre"] .sous-titre .salut { color: #ffe7b5; font-weight: 700; }
 [data-theme="coffre"] #btn-joueuse { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { [data-theme="coffre"] .titre .mot, [data-theme="coffre"] .titre::before, [data-theme="coffre"] .titre::after { animation: none; } }
+
+/* Cases déjà ouvertes : la porte disparaît, on voit l'intérieur en velours avec un cadre doré.
+   Fermées = verre bleu givré ; ouverte (jeu en cours) = velours + « À finir » ; terminée = velours + ✓ doré. */
+[data-theme="coffre"] .case.ouverte .porte, [data-theme="coffre"] .case.terminee .porte {
+  transform: rotateY(-100deg); opacity: 0; transition: transform 0.6s ease, opacity 0.4s ease 0.2s; pointer-events: none;
+}
+[data-theme="coffre"] .case.ouverte .interieur, [data-theme="coffre"] .case.terminee .interieur {
+  background-image: var(--grain), radial-gradient(circle at 50% 25%, #fff8ea 0%, #f3e2c0 50%, #d8b57a 100%);
+  border: 1.5px solid #f2c879; color: #5a1428;
+  box-shadow: inset 0 0 0 4px rgba(255, 248, 234, 0.5), inset 0 0 0 5px rgba(176, 122, 46, 0.45), 0 0 18px rgba(242, 200, 121, 0.3), 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+[data-theme="coffre"] .case.ouverte .flocon-case, [data-theme="coffre"] .case.terminee .flocon-case { color: #7a1e33; text-shadow: none; }
+[data-theme="coffre"] .case.ouverte .points-case, [data-theme="coffre"] .case.terminee .points-case { color: #8a5a20; }
+[data-theme="coffre"] .case.terminee::after {
+  content: "✓"; position: absolute; z-index: 3; top: -7px; right: -5px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font: 800 12px/1 var(--police-texte); color: #2a1408;
+  background: linear-gradient(135deg, #b83a52, #6b1a2e); color: #ffe7b5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+[data-theme="coffre"] .case.ouverte .interieur::after {
+  content: "À finir"; position: absolute; bottom: 7px; left: 0; right: 0; text-align: center;
+  font: 700 9px/1 var(--police-texte); letter-spacing: 0.14em; text-transform: uppercase; color: #8a5a20;
+}
+[data-theme="coffre"] .case.ouverte .etincelle { font-size: 22px; filter: drop-shadow(0 0 6px rgba(176, 122, 46, 0.6)); }
