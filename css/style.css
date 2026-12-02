@@ -1604,3 +1604,32 @@ a.btn { text-decoration: none; }
 .raccourci .actions .btn { flex: 1; }
 @keyframes raccourci-fondu { from { opacity: 0; } }
 @keyframes raccourci-monte { from { transform: translateY(40px); opacity: 0; } }
+
+/* En-tête du Coffre : nom doré en deux temps, petites étoiles qui scintillent, mot personnel. */
+[data-theme="coffre"] .titre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 6px; text-shadow: none; }
+[data-theme="coffre"] .titre .mot {
+  font-size: clamp(38px, 11.5vw, 54px); line-height: 0.95; padding: 0 0.08em 0.08em;
+  background: linear-gradient(100deg, #c9923f 0%, #ffe7b5 30%, #fff6e2 42%, #f2c879 55%, #b07a2e 80%, #ffe7b5 100%);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 190, 110, 0.35));
+  animation: coffre-reflet 7s ease-in-out infinite;
+}
+@keyframes coffre-reflet { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+[data-theme="coffre"] .titre .suite {
+  display: flex; align-items: center; gap: 10px; width: min(78%, 300px);
+  font: 700 11px/1 var(--police-texte); font-style: normal; letter-spacing: 0.42em; text-transform: uppercase; color: rgba(255, 220, 160, 0.85);
+}
+[data-theme="coffre"] .titre .suite::before, [data-theme="coffre"] .titre .suite::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 200, 121, 0.7)); }
+[data-theme="coffre"] .titre .suite::after { background: linear-gradient(90deg, rgba(242, 200, 121, 0.7), transparent); }
+[data-theme="coffre"] .titre .suite span { margin-right: -0.42em; }
+[data-theme="coffre"] .titre::before, [data-theme="coffre"] .titre::after {
+  content: "✦"; position: absolute; color: #ffe7b5; font-size: 12px; text-shadow: 0 0 10px rgba(255, 210, 140, 0.9);
+  animation: coffre-scintille 2.6s ease-in-out infinite;
+}
+[data-theme="coffre"] .titre::before { left: 9%; top: 4px; }
+[data-theme="coffre"] .titre::after { right: 10%; top: 26px; font-size: 9px; animation-delay: 1.3s; }
+@keyframes coffre-scintille { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+[data-theme="coffre"] .sous-titre { font-size: 13px; color: rgba(233, 220, 198, 0.75); margin-bottom: 12px; }
+[data-theme="coffre"] .sous-titre .salut { color: #ffe7b5; font-weight: 700; }
+[data-theme="coffre"] #btn-joueuse { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { [data-theme="coffre"] .titre .mot, [data-theme="coffre"] .titre::before, [data-theme="coffre"] .titre::after { animation: none; } }

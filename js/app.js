@@ -39,9 +39,27 @@
   async function charger() {
     etat = await rpc("cal_etat", { p_slug: slug, p_joueur: joueur });
     decalage = new Date(etat.maintenant).getTime() - Date.now();
-    document.getElementById("titre").textContent = etat.titre;
+    dessinerTitre();
     document.title = etat.titre;
     appliquerTheme(etat.theme);
+  }
+
+  // En-tête : le nom en deux temps (« Le Coffre » / « de l'Avent ») et un mot personnel avec le compte à rebours.
+  function dessinerTitre() {
+    const t = String(etat.titre || "");
+    const i = t.search(/ (de|du|des) /i);
+    const titre = document.getElementById("titre");
+    if (i > 0) titre.replaceChildren(el("span", { class: "mot", text: t.slice(0, i) }), el("span", { class: "suite" }, el("span", { text: t.slice(i + 1) })));
+    else titre.textContent = t;
+    const st = document.getElementById("sous-titre");
+    if (!etat.moi) return;
+    const maint = maintenant();
+    const jour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "numeric", timeZone: "Europe/Paris" }).format(maint).split("/").map(Number);
+    const heure = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }).format(maint));
+    const salut = heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour";
+    const nuits = jour[1] === 12 ? 25 - jour[0] : null;
+    const compte = nuits === null || nuits < 0 ? "" : nuits === 0 ? " · Joyeux Noël !" : nuits === 1 ? " · Noël, c’est demain" : ` · encore ${nuits} nuits avant Noël`;
+    st.replaceChildren(el("span", { class: "salut", text: `${salut} ${etat.moi.prenom}` }), compte);
   }
 
   // Apparence choisie par l'organisatrice (« nuit-hiver » par défaut, « botanique » ou une variante « botanique-… »).
