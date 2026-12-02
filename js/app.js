@@ -75,6 +75,13 @@
         contenu.replaceChildren(el("p", { class: "bandeau", text: "Ce lien de test ne marche plus. Rouvre-le depuis l’espace parent." }));
         return;
       }
+      // Page personnelle (ex. /anthony) : le joueur est choisi d'office, sans écran de choix.
+      const prenomPage = (document.querySelector('meta[name="joueur"]') || {}).content;
+      if (prenomPage && !testId) {
+        const norme = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const j = etat.joueurs.find((x) => norme(x.prenom) === norme(prenomPage));
+        if (j && j.id !== joueur) { joueur = j.id; ecrireJoueuse(joueur); await charger(); }
+      }
       if ((!joueur || !etat.moi) && !testId && etat.joueurs.length === 1) {
         // Une seule personne joue : pas besoin de lui demander qui elle est.
         joueur = etat.joueurs[0].id; ecrireJoueuse(joueur); await charger();

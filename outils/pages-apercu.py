@@ -12,12 +12,16 @@ import pathlib, re
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {
-    "coffre": "Le Coffre de l’Avent",
+    "coffre": ("Le Coffre de l’Avent", None),
+    # Pages personnelles : le joueur est choisi d'office (balise <meta name="joueur">).
+    "anthony": ("Le Coffre de l’Avent · Anthony", "Anthony"),
+    "matteo": ("Le Coffre de l’Avent · Matteo", "Matteo"),
 }
 
 source = (RACINE / "index.html").read_text(encoding="utf-8")
-for dossier, titre in PAGES.items():
-    page = source.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <base href="../">', 1)
+for dossier, (titre, joueur) in PAGES.items():
+    tete = '<meta charset="utf-8">\n  <base href="../">' + (f'\n  <meta name="joueur" content="{joueur}">' if joueur else "")
+    page = source.replace('<meta charset="utf-8">', tete, 1)
     page = re.sub(r"<title>[^<]*</title>", f"<title>{titre}</title>", page, count=1)
     page = re.sub(r'(<meta property="og:title" content=")[^"]*(">)', rf"\g<1>{titre}\g<2>", page, count=1)
     page = page.replace("<!doctype html>", f"<!doctype html>\n<!-- Copie générée par outils/pages-apercu.py : ne pas modifier à la main. -->", 1)
