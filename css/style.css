@@ -1766,3 +1766,5 @@ a.btn { text-decoration: none; }
 [data-theme="coffre-boudoir"] .case[data-n="21"], [data-theme="coffre-boudoir"] .case[data-n="22"] { grid-row: span 2; }
 [data-theme="coffre-boudoir"] .case[data-n="6"] .numero, [data-theme="coffre-boudoir"] .case[data-n="16"] .numero,
 [data-theme="coffre-boudoir"] .case[data-n="21"] .numero, [data-theme="coffre-boudoir"] .case[data-n="22"] .numero { font-size: clamp(32px, 9.5vw, 46px); font-style: italic; }
+.classement small.faites { display: block; font-size: 12px; font-weight: 500; opacity: 0.7; margin-top: 2px; }
+.puce .medaille { margin-right: 4px; font-size: 1.05em; }

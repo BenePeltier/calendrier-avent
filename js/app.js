@@ -241,7 +241,11 @@
 
   function dessinerCalendrier() {
     btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom}${etat.joueurs.some((j) => j.id) ? " ▾" : ""}` : "…";
-    puceScore.replaceChildren(el("span", { class: "symbole-score", "aria-hidden": "true" }), fmtNombre.format(etat.moi ? etat.moi.total : 0));
+    // Classement visible : une médaille sur la puce du score (1er, 2e…), le détail en la touchant.
+    const rang = etat.moi && etat.classement && etat.classement.length > 1 && etat.moi.total > 0
+      ? etat.classement.findIndex((x) => x.prenom === etat.moi.prenom) : -1;
+    const medaille = ["🥇", "🥈", "🥉"][rang];
+    puceScore.replaceChildren(medaille ? el("span", { class: "medaille", text: medaille }) : el("span", { class: "symbole-score", "aria-hidden": "true" }), fmtNombre.format(etat.moi ? etat.moi.total : 0));
     puceScore.setAttribute("aria-label", `Mon score : ${pts(etat.moi ? etat.moi.total : 0)}. Voir le détail`);
 
     // La case du jour (la plus récente déjà ouverte par la date) est mise en avant ; en mode test avant le début, la première à faire.
@@ -482,7 +486,9 @@
         barre, legende,
         el("p", { class: "texte-jeu", style: "margin-top:12px", text: prochain ? `Encore ${pts(prochain.points - total)} pour « ${prochain.nom} ».` : (paliers.length ? "Tous les paliers sont atteints. Bravo !" : "") })),
       etat.classement ? el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Les scores de la famille" }),
-        el("ol", { class: "classement" }, etat.classement.map((x) => el("li", { class: x.prenom === etat.moi.prenom ? "moi" : null }, el("span", { text: x.prenom }), el("strong", { text: fmtNombre.format(x.total) }))))) : null,
+        el("ol", { class: "classement" }, etat.classement.map((x) => el("li", { class: x.prenom === etat.moi.prenom ? "moi" : null },
+          el("span", {}, x.prenom, x.faites !== undefined ? el("small", { class: "faites", text: `${x.faites} jeu${x.faites > 1 ? "x" : ""} terminé${x.faites > 1 ? "s" : ""}` }) : null),
+          el("strong", { text: fmtNombre.format(x.total) }))))) : null,
       etat.flocons === false ? null : el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Mes flocons" }),
         el("p", { class: "consigne", text: "Chaque jeu terminé donne un flocon et sa lettre. Garde-les précieusement : ils serviront le 24." }),
         el("div", { class: "flocons" }, lettres.map((c) => el("div", { class: `flocon ${c.lettre ? "gagne" : ""}`, title: `Case ${c.numero}` },
