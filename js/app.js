@@ -212,6 +212,7 @@
   }
 
   // Toutes les cases sur un seul écran de téléphone : la hauteur des rangées s'adapte à la place restante.
+  let hauteurEcran = 0, largeurEcran = 0;
   function ajusterGrille() {
     const g = contenu.querySelector(".calendrier");
     if (!g) return;
@@ -220,12 +221,14 @@
     const lignes = Math.ceil(cellules / 4);
     const haut = g.getBoundingClientRect().top + window.scrollY;
     const bas = parseFloat(getComputedStyle(document.querySelector(".page")).paddingBottom) || 16;
-    const dispo = window.innerHeight - haut - bas;
+    // Hauteur prise une seule fois : sur iPhone, la barre de Safari qui se replie en défilant ne doit rien faire bouger.
+    if (!hauteurEcran || window.innerWidth !== largeurEcran) { hauteurEcran = window.innerHeight; largeurEcran = window.innerWidth; }
+    const dispo = hauteurEcran - haut - bas;
     const largeur = (g.clientWidth - 3 * gap) / 4;
     const h = Math.max(58, Math.min(largeur, (dispo - (lignes - 1) * gap) / lignes));
     g.style.gridAutoRows = `${Math.floor(h)}px`;
   }
-  window.addEventListener("resize", ajusterGrille);
+  window.addEventListener("resize", () => { if (window.innerWidth !== largeurEcran) { hauteurEcran = 0; ajusterGrille(); } });
   new MutationObserver(ajusterGrille).observe(contenu, { childList: true });
   new MutationObserver(ajusterGrille).observe(bandeau, { childList: true, attributes: true });
 

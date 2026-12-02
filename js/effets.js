@@ -66,7 +66,7 @@
     const TAILLES = [3.5, 5.5, 8, 11, 15];
     function taille() {
       const r = window.devicePixelRatio || 1;
-      l = window.innerWidth; h = window.innerHeight;
+      l = window.innerWidth; h = Math.max(window.innerHeight, (window.screen && window.screen.height) || 0);
       canvas.width = l * r; canvas.height = h * r;
       canvas.style.width = l + "px"; canvas.style.height = h + "px";
       ctx.setTransform(r, 0, 0, r, 0, 0);
@@ -120,7 +120,9 @@
       ctx.globalAlpha = 1;
       if (!reduit) requestAnimationFrame(boucle);
     }
-    window.addEventListener("resize", taille);
+    // Sur iPhone, la barre de Safari change la hauteur en défilant : on ne recrée la neige que si la largeur change.
+    let largeurVue = window.innerWidth;
+    window.addEventListener("resize", () => { if (window.innerWidth !== largeurVue) { largeurVue = window.innerWidth; taille(); } });
     taille(); boucle();
     // Mouvement réduit : une seule image, redessinée quand le thème arrive.
     if (reduit) new MutationObserver(boucle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

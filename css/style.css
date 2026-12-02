@@ -1373,15 +1373,17 @@ a.btn { text-decoration: none; }
   --police-texte: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --chaud: rgba(255, 176, 92, 0.55);
 }
-[data-theme="coffre"] body {
+[data-theme="coffre"] body { background: #070b1a; }
+/* Fond peint sur un calque fixe (iOS ignore « background-attachment: fixed » et redessine en défilant). */
+[data-theme="coffre"] body::after {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; z-index: -1; pointer-events: none;
   background:
     radial-gradient(circle at 10% 22%, rgba(255, 190, 110, 0.14), transparent 90px),
     radial-gradient(circle at 92% 10%, rgba(255, 214, 150, 0.12), transparent 130px),
     radial-gradient(circle at 85% 70%, rgba(255, 160, 90, 0.08), transparent 160px),
     radial-gradient(circle at 6% 85%, rgba(255, 200, 140, 0.08), transparent 140px),
     radial-gradient(ellipse 120% 50% at 50% 115%, rgba(255, 150, 70, 0.10), transparent 60%),
-    radial-gradient(ellipse 90% 70% at 50% -10%, #1c2656 0%, #0d1430 45%, #070b1a 100%) fixed;
-  background-color: #070b1a;
+    radial-gradient(ellipse 90% 70% at 50% -10%, #1c2656 0%, #0d1430 45%, #070b1a 100%);
 }
 [data-theme="coffre"] .page { max-width: 600px; padding-top: 12px; }
 [data-theme="coffre"] .titre {
@@ -1550,7 +1552,7 @@ a.btn { text-decoration: none; }
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 [data-theme="coffre"] body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.6; background: var(--grain);
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; pointer-events: none; z-index: 0; opacity: 0.6; background: var(--grain);
 }
 [data-theme="coffre"] .case.grande .porte {
   background:
@@ -1656,3 +1658,27 @@ a.btn { text-decoration: none; }
   font: 700 9px/1 var(--police-texte); letter-spacing: 0.14em; text-transform: uppercase; color: #8a5a20;
 }
 [data-theme="coffre"] .case.ouverte .etincelle { font-size: 22px; filter: drop-shadow(0 0 6px rgba(176, 122, 46, 0.6)); }
+
+/* Défilement stable : pas de flou d'arrière-plan sur les 24 cases (lourd à redessiner sur iPhone). */
+[data-theme="coffre"] .case .porte { backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="coffre"] .case, [data-theme="coffre"] .case .porte { transform-style: flat; }
+[data-theme="coffre"] .calendrier { perspective: none; }
+
+/* Une couleur par état (retour de Gilles) :
+   à ouvrir = bleu nuit au contour doré ; à finir = vert sapin velours ; terminée = ivoire, lettre bordeaux. */
+[data-theme="coffre"] .case.ouverte .interieur {
+  background-image: var(--grain), radial-gradient(circle at 50% 25%, #2f6b4f 0%, #1b4a35 55%, #0e2c1f 100%);
+  border: 1.5px solid rgba(242, 200, 121, 0.75); color: #ffe7b5;
+  box-shadow: inset 0 0 0 4px rgba(14, 44, 31, 0.6), inset 0 0 0 5px rgba(242, 200, 121, 0.3), 0 0 16px rgba(80, 180, 130, 0.25), 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+[data-theme="coffre"] .case.ouverte .interieur::after { color: #ffe7b5; }
+[data-theme="coffre"] .case.ouverte .etincelle { filter: drop-shadow(0 0 8px rgba(255, 220, 150, 0.7)); }
+[data-theme="coffre"] .case.terminee .interieur {
+  background-image: var(--grain), radial-gradient(circle at 50% 25%, #ffffff 0%, #f6efe2 55%, #e6d8bf 100%);
+  border: 1.5px solid #c9a35c;
+}
+/* Pastille « Aujourd'hui » : bordeaux et ivoire, lisible sur toutes les couleurs. */
+[data-theme="coffre"] .case.aujourdhui::before {
+  background: linear-gradient(90deg, #8e2440, #6b1a2e); color: #fff4dc; border: 1px solid rgba(242, 200, 121, 0.8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
