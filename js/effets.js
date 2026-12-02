@@ -60,7 +60,7 @@
     let l = 0, h = 0;
     let lutins = null;
     const clair = () => (document.documentElement.dataset.theme || "").startsWith("botanique");
-    const coffre = () => document.documentElement.dataset.theme === "coffre";
+    const coffre = () => (document.documentElement.dataset.theme || "").startsWith("coffre");
     // Thème « coffre » : de vrais flocons, de toutes tailles. Les proches sont grands, lumineux et rapides ;
     // les lointains petits, pâles et lents : ça donne de la profondeur.
     const TAILLES = [3.5, 5.5, 8, 11, 15];
@@ -196,7 +196,8 @@
   function confettis() {
     if (reduit) return;
     prepareCalque();
-    const couleurs = document.documentElement.dataset.theme === "coffre" ? ["#ffe7b5", "#f2c879", "#ffffff", "#ffd38a", "#f2a65a", "#e9eefc"] : ["#e8c470", "#c0392b", "#27ae60", "#f7e3a8", "#ffffff", "#5dade2"];
+    const th = document.documentElement.dataset.theme || "";
+    const couleurs = th === "coffre-boudoir" ? ["#f6d6d6", "#e8b4b8", "#f2c879", "#ffe7b5", "#c2185b", "#ffffff"] : th === "coffre" ? ["#ffe7b5", "#f2c879", "#ffffff", "#ffd38a", "#f2a65a", "#e9eefc"] : ["#e8c470", "#c0392b", "#27ae60", "#f7e3a8", "#ffffff", "#5dade2"];
     for (let i = 0; i < 160; i++) {
       const vie = 120 + Math.random() * 80;
       particules.push({

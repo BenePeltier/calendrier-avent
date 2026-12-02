@@ -47,7 +47,7 @@
   // En-tête : le nom en deux temps (« Le Coffre » / « de l'Avent ») et un mot personnel avec le compte à rebours.
   function dessinerTitre() {
     const t = String(etat.titre || "");
-    const i = t.search(/ (de|du|des) /i);
+    const i = t.search(/ (de|du|des|pour) /i);
     const titre = document.getElementById("titre");
     if (i > 0) titre.replaceChildren(el("span", { class: "mot", text: t.slice(0, i) }), el("span", { class: "suite" }, el("span", { text: t.slice(i + 1) })));
     else titre.textContent = t;
@@ -64,14 +64,14 @@
 
   // Apparence choisie par l'organisatrice (« nuit-hiver » par défaut, « botanique » ou une variante « botanique-… »).
   // Une variante reprend tout le thème « botanique » et change seulement ses ornements.
-  const themeDeBase = (t) => (t && t.startsWith("botanique") ? "botanique" : t);
+  const themeDeBase = (t) => (t && t.startsWith("botanique") ? "botanique" : t && t.startsWith("coffre") ? "coffre" : t);
   // Gardée sur le téléphone pour l'appliquer dès le chargement suivant, sans éclair de l'autre thème.
-  const COULEUR_BARRE = { botanique: "#f3ead8", coffre: "#070b1a" };
+  const COULEUR_BARRE = { botanique: "#f3ead8", coffre: "#070b1a", "coffre-boudoir": "#12050b" };
   function appliquerTheme(theme) {
     const t = theme && theme !== "nuit-hiver" ? theme : "";
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", COULEUR_BARRE[themeDeBase(t)] || "#0a1330");
+    if (meta) meta.setAttribute("content", COULEUR_BARRE[t] || COULEUR_BARRE[themeDeBase(t)] || "#0a1330");
     try { if (t) localStorage.setItem(`cal-theme:${slug}`, t); else localStorage.removeItem(`cal-theme:${slug}`); } catch (e) {}
   }
 
@@ -158,12 +158,15 @@
 
   // ------------------------------------------------------------ raccourci sur l'écran d'accueil
   // Le manifeste démarre sur l'adresse exacte (avec ?c= et ?j=) : l'icône ouvre toujours le bon calendrier.
+  // Nom court de l'appli, propre à chaque page d'entrée (« Le Coffre », « 24 nuits »…).
+  const nomAppli = (document.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content || "Le Coffre";
+  const couleurAppli = (document.querySelector('meta[name="couleur-appli"]') || {}).content || "#070b1a";
   try {
     const lien = document.querySelector('link[rel="manifest"]');
     if (lien && slug) {
       const abs = (f) => new URL(f, document.baseURI).href;
-      const m = { name: document.title, short_name: "Le Coffre", start_url: location.href, scope: abs("./"), display: "standalone",
-        background_color: "#070b1a", theme_color: "#070b1a", lang: "fr",
+      const m = { name: document.title, short_name: nomAppli, start_url: location.href, scope: abs("./"), display: "standalone",
+        background_color: couleurAppli, theme_color: couleurAppli, lang: "fr",
         icons: [{ src: abs("icone-512.png"), sizes: "512x512", type: "image/png" }, { src: abs("icone-180.png"), sizes: "180x180", type: "image/png" }] };
       lien.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
     }
@@ -190,12 +193,12 @@
     if (ios) etapes = [
       el("li", {}, el("span", {}, "Touche ", partager(), " « Partager », en bas de Safari (ou en haut à droite).")),
       el("li", {}, el("span", {}, "Fais défiler et choisis ", plus(), " « Sur l’écran d’accueil »."))
-      , el("li", {}, el("span", { text: "Touche « Ajouter ». Le Coffre s’ouvrira comme une vraie appli, en plein écran." })),
+      , el("li", {}, el("span", { text: `Touche « Ajouter ». ${nomAppli} s’ouvrira comme une vraie appli, en plein écran.` })),
     ];
     else etapes = [
       el("li", {}, el("span", { text: "Touche le menu ⋮ en haut à droite de Chrome." })),
       el("li", {}, el("span", { text: "Choisis « Ajouter à l’écran d’accueil » (ou « Installer l’application »)." })),
-      el("li", {}, el("span", { text: "Confirme. Le Coffre s’ouvrira comme une vraie appli." })),
+      el("li", {}, el("span", { text: `Confirme. ${nomAppli} s’ouvrira comme une vraie appli.` })),
     ];
     const actions = el("div", { class: "actions" },
       el("button", { type: "button", class: "btn secondaire", text: "Plus tard", onclick: () => fermer(false) }),
@@ -204,7 +207,7 @@
         : el("button", { type: "button", class: "btn", text: "C’est fait", onclick: () => fermer(true) }));
     const fond = el("div", { class: "raccourci", role: "dialog", "aria-modal": "true" },
       el("div", { class: "feuille" },
-        el("h2", { text: "Garde ton Coffre sous la main" }),
+        el("h2", { text: nomAppli === "Le Coffre" ? "Garde ton Coffre sous la main" : `Garde « ${nomAppli} » sous la main` }),
         el("p", { text: "Ajoute-le à ton écran d’accueil : une icône rien qu’à toi, et chaque matin ta case du jour en un geste." }),
         el("ol", {}, etapes), actions));
     fond.addEventListener("click", (e) => { if (e.target === fond) fermer(false); });

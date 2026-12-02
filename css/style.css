@@ -1354,7 +1354,7 @@ a.btn { text-decoration: none; }
 
 /* ============================================================ thème « coffre » : nuit d'hiver moderne, lumières chaudes */
 
-:root[data-theme="coffre"] {
+:root[data-theme^="coffre"] {
   --nuit-1: #070b1a;
   --nuit-2: #0d1430;
   --nuit-3: #1a2350;
@@ -1373,9 +1373,9 @@ a.btn { text-decoration: none; }
   --police-texte: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --chaud: rgba(255, 176, 92, 0.55);
 }
-[data-theme="coffre"] body { background: #070b1a; }
+[data-theme^="coffre"] body { background: #070b1a; }
 /* Fond peint sur un calque fixe (iOS ignore « background-attachment: fixed » et redessine en défilant). */
-[data-theme="coffre"] body::after {
+[data-theme^="coffre"] body::after {
   content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; z-index: -1; pointer-events: none;
   background:
     radial-gradient(circle at 10% 22%, rgba(255, 190, 110, 0.14), transparent 90px),
@@ -1385,8 +1385,8 @@ a.btn { text-decoration: none; }
     radial-gradient(ellipse 120% 50% at 50% 115%, rgba(255, 150, 70, 0.10), transparent 60%),
     radial-gradient(ellipse 90% 70% at 50% -10%, #1c2656 0%, #0d1430 45%, #070b1a 100%);
 }
-[data-theme="coffre"] .page { max-width: 600px; padding-top: 12px; }
-[data-theme="coffre"] .titre {
+[data-theme^="coffre"] .page { max-width: 600px; padding-top: 12px; }
+[data-theme^="coffre"] .titre {
   font-family: var(--police-titre);
   font-weight: 300;
   font-style: italic;
@@ -1398,20 +1398,20 @@ a.btn { text-decoration: none; }
   text-shadow: 0 0 28px rgba(255, 190, 110, 0.45);
   margin: 18px 0 6px;
 }
-[data-theme="coffre"] .sous-titre { font-size: 14px; letter-spacing: 0.02em; color: var(--texte-doux); margin-bottom: 22px; }
-[data-theme="coffre"] .puce, [data-theme="coffre"] .bouton-icone {
+[data-theme^="coffre"] .sous-titre { font-size: 14px; letter-spacing: 0.02em; color: var(--texte-doux); margin-bottom: 22px; }
+[data-theme^="coffre"] .puce, [data-theme^="coffre"] .bouton-icone {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   font-weight: 600;
 }
-[data-theme="coffre"] .bandeau { border-radius: 16px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 231, 181, 0.16); font-size: 15px; }
+[data-theme^="coffre"] .bandeau { border-radius: 16px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 231, 181, 0.16); font-size: 15px; }
 
 /* La grille : des fenêtres givrées, éclairées de l'intérieur quand c'est le jour. */
-[data-theme="coffre"] .calendrier { --cote: calc((min(100vw, 600px) - 32px - 36px) / 4); gap: 12px; perspective: 1400px; }
-[data-theme="coffre"] .case, [data-theme="coffre"] .case .interieur, [data-theme="coffre"] .case .porte { border-radius: 18px; }
-[data-theme="coffre"] .case .porte {
+[data-theme^="coffre"] .calendrier { --cote: calc((min(100vw, 600px) - 32px - 36px) / 4); gap: 12px; perspective: 1400px; }
+[data-theme^="coffre"] .case, [data-theme^="coffre"] .case .interieur, [data-theme^="coffre"] .case .porte { border-radius: 18px; }
+[data-theme^="coffre"] .case .porte {
   background:
     var(--grain),
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.10), transparent 55%),
@@ -1421,11 +1421,11 @@ a.btn { text-decoration: none; }
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
-[data-theme="coffre"] .case.c0 .porte, [data-theme="coffre"] .case.c1 .porte,
-[data-theme="coffre"] .case.c2 .porte, [data-theme="coffre"] .case.c3 .porte { background-color: transparent; }
-[data-theme="coffre"] .case .porte::before { inset: 6px; border: 1px solid rgba(242, 200, 121, 0.28); border-radius: 12px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%); }
-[data-theme="coffre"] .case .porte::after { display: none; }
-[data-theme="coffre"] .case .numero {
+[data-theme^="coffre"] .case.c0 .porte, [data-theme^="coffre"] .case.c1 .porte,
+[data-theme^="coffre"] .case.c2 .porte, [data-theme^="coffre"] .case.c3 .porte { background-color: transparent; }
+[data-theme^="coffre"] .case .porte::before { inset: 6px; border: 1px solid rgba(242, 200, 121, 0.28); border-radius: 12px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%); }
+[data-theme^="coffre"] .case .porte::after { display: none; }
+[data-theme^="coffre"] .case .numero {
   font-family: var(--police-titre);
   font-weight: 300;
   font-variation-settings: "opsz" 144;
@@ -1434,24 +1434,24 @@ a.btn { text-decoration: none; }
   letter-spacing: -0.03em;
   text-shadow: none;
 }
-[data-theme="coffre"] .case.grande { grid-column: span 2; grid-row: span 2; }
-[data-theme="coffre"] .case.grande .numero { font-size: clamp(64px, 20vw, 104px); font-style: italic; }
-[data-theme="coffre"] .case.grande .porte::after {
+[data-theme^="coffre"] .case.grande { grid-column: span 2; grid-row: span 2; }
+[data-theme^="coffre"] .case.grande .numero { font-size: clamp(64px, 20vw, 104px); font-style: italic; }
+[data-theme^="coffre"] .case.grande .porte::after {
   display: block; content: "Le grand jour"; background: none; box-shadow: none; width: auto; height: auto; margin: 0;
   top: auto; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255, 231, 181, 0.75); border: none;
   font: 600 10px/1 var(--police-texte); letter-spacing: 0.28em; text-transform: uppercase;
 }
-[data-theme="coffre"] .case.large .numero { font-size: clamp(36px, 11vw, 52px); }
-[data-theme="coffre"] .case .cadenas { display: none; }
-[data-theme="coffre"] .case.verrouillee .porte { filter: none; opacity: 0.55; }
-[data-theme="coffre"] .case.verrouillee .porte .numero { color: rgba(201, 207, 235, 0.65); }
-[data-theme="coffre"] .case.verrouillee .porte::after {
+[data-theme^="coffre"] .case.large .numero { font-size: clamp(36px, 11vw, 52px); }
+[data-theme^="coffre"] .case .cadenas { display: none; }
+[data-theme^="coffre"] .case.verrouillee .porte { filter: none; opacity: 0.55; }
+[data-theme^="coffre"] .case.verrouillee .porte .numero { color: rgba(201, 207, 235, 0.65); }
+[data-theme^="coffre"] .case.verrouillee .porte::after {
   display: block; content: "❄"; background: none; box-shadow: none; width: auto; height: auto;
   top: auto; bottom: 8px; right: 10px; margin: 0; font-size: 11px; color: rgba(201, 207, 235, 0.5);
 }
 
 /* Disponible : la fenêtre s'allume, chaude comme une maison la nuit de Noël. */
-[data-theme="coffre"] .case.disponible .porte {
+[data-theme^="coffre"] .case.disponible .porte {
   background:
     var(--grain),
     radial-gradient(circle at 50% 120%, rgba(255, 170, 80, 0.38), rgba(255, 140, 60, 0.08) 55%, transparent 75%),
@@ -1459,12 +1459,12 @@ a.btn { text-decoration: none; }
   border: 1px solid rgba(255, 214, 150, 0.45);
   animation: coffre-respire 3.2s ease-in-out infinite;
 }
-[data-theme="coffre"] .case.disponible .numero { color: var(--or-clair); text-shadow: 0 0 18px rgba(255, 200, 120, 0.7); }
+[data-theme^="coffre"] .case.disponible .numero { color: var(--or-clair); text-shadow: 0 0 18px rgba(255, 200, 120, 0.7); }
 @keyframes coffre-respire {
   0%, 100% { box-shadow: 0 0 0 rgba(255, 170, 80, 0), 0 10px 26px rgba(0, 0, 0, 0.35); }
   50% { box-shadow: 0 0 18px rgba(255, 170, 80, 0.3), 0 10px 26px rgba(0, 0, 0, 0.35); }
 }
-[data-theme="coffre"] .case.aujourdhui::before {
+[data-theme^="coffre"] .case.aujourdhui::before {
   content: "Aujourd’hui";
   position: absolute; z-index: 3; top: -9px; left: 50%; transform: translateX(-50%);
   padding: 2px 9px; border-radius: 999px; white-space: nowrap;
@@ -1474,19 +1474,19 @@ a.btn { text-decoration: none; }
 }
 
 /* Derrière la porte : velours et lettre dorée. */
-[data-theme="coffre"] .case .interieur {
+[data-theme^="coffre"] .case .interieur {
   background: radial-gradient(circle at 50% 35%, #7a1e33 0%, #3b0c1b 70%, #24060f 100%);
   color: var(--or-clair);
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
 }
-[data-theme="coffre"] .case .flocon-case { font-family: var(--police-titre); font-weight: 600; color: var(--or-clair); text-shadow: 0 0 14px rgba(255, 200, 120, 0.8); }
-[data-theme="coffre"] .case .points-case { color: rgba(255, 231, 181, 0.8); }
-[data-theme="coffre"] .case.ouverte .porte { transform: rotateY(-34deg); }
+[data-theme^="coffre"] .case .flocon-case { font-family: var(--police-titre); font-weight: 600; color: var(--or-clair); text-shadow: 0 0 14px rgba(255, 200, 120, 0.8); }
+[data-theme^="coffre"] .case .points-case { color: rgba(255, 231, 181, 0.8); }
+[data-theme^="coffre"] .case.ouverte .porte { transform: rotateY(-34deg); }
 
 /* Fenêtres et boutons du jeu. */
-[data-theme="coffre"] .fenetre { border-radius: 24px; background: linear-gradient(180deg, #151d44, #0b1130); border: 1px solid rgba(255, 231, 181, 0.16); }
-[data-theme="coffre"] .btn { border-radius: 999px; font-weight: 700; }
-[data-theme="coffre"] .btn.plein, [data-theme="coffre"] .btn:not(.secondaire) { background: linear-gradient(90deg, #ffd38a, #f2a65a); color: #2a1408; border-color: transparent; }
+[data-theme^="coffre"] .fenetre { border-radius: 24px; background: linear-gradient(180deg, #151d44, #0b1130); border: 1px solid rgba(255, 231, 181, 0.16); }
+[data-theme^="coffre"] .btn { border-radius: 999px; font-weight: 700; }
+[data-theme^="coffre"] .btn.plein, [data-theme^="coffre"] .btn:not(.secondaire) { background: linear-gradient(90deg, #ffd38a, #f2a65a); color: #2a1408; border-color: transparent; }
 
 /* ============================================================ ouverture « waouh » (tous thèmes) */
 
@@ -1548,24 +1548,24 @@ a.btn { text-decoration: none; }
 .wahoo-coffret .battant::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: linear-gradient(90deg, #c9923f, #ffe7b5, #c9923f); }
 
 /* Texture et mélange (inspiration de Gilles) : grain de papier sur les portes, le 24 en velours bordeaux. */
-:root[data-theme="coffre"] {
+:root[data-theme^="coffre"] {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
-[data-theme="coffre"] body::before {
+[data-theme^="coffre"] body::before {
   content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; pointer-events: none; z-index: 0; opacity: 0.6; background: var(--grain);
 }
-[data-theme="coffre"] .case.grande .porte {
+[data-theme^="coffre"] .case.grande .porte {
   background:
     var(--grain),
     radial-gradient(circle at 50% 40%, rgba(255, 190, 120, 0.22), transparent 60%),
     linear-gradient(160deg, #7a1e33, #3b0c1b);
   border: 1px solid rgba(255, 214, 150, 0.5);
 }
-[data-theme="coffre"] .case.grande .porte::before { inset: 9px; border-color: rgba(242, 200, 121, 0.45); border-radius: 14px; }
-[data-theme="coffre"] .case.grande .numero { color: var(--or-clair); text-shadow: 0 0 24px rgba(255, 190, 110, 0.5); }
-[data-theme="coffre"] .case.verrouillee.grande .porte { opacity: 0.85; }
-[data-theme="coffre"] .case.verrouillee.grande .porte::after { content: "Le grand jour"; font-size: 10px; bottom: 18px; right: 0; color: rgba(255, 231, 181, 0.7); }
-[data-theme="coffre"] .case .interieur { background-image: var(--grain), radial-gradient(circle at 50% 35%, #7a1e33 0%, #3b0c1b 70%, #24060f 100%); }
+[data-theme^="coffre"] .case.grande .porte::before { inset: 9px; border-color: rgba(242, 200, 121, 0.45); border-radius: 14px; }
+[data-theme^="coffre"] .case.grande .numero { color: var(--or-clair); text-shadow: 0 0 24px rgba(255, 190, 110, 0.5); }
+[data-theme^="coffre"] .case.verrouillee.grande .porte { opacity: 0.85; }
+[data-theme^="coffre"] .case.verrouillee.grande .porte::after { content: "Le grand jour"; font-size: 10px; bottom: 18px; right: 0; color: rgba(255, 231, 181, 0.7); }
+[data-theme^="coffre"] .case .interieur { background-image: var(--grain), radial-gradient(circle at 50% 35%, #7a1e33 0%, #3b0c1b 70%, #24060f 100%); }
 /* Plus de « soleil » plein écran à l'ouverture. */
 .wahoo-rayons { display: none; }
 .wahoo.ouvre .lumiere { transform: scale(1.6); }
@@ -1575,18 +1575,18 @@ a.btn { text-decoration: none; }
 .wahoo.revele .lumiere { opacity: 0; }
 .wahoo.eclat .wahoo-flash { animation-duration: 0.6s; }
 /* Case encore fermée : on ne voit pas l'intérieur à travers la porte givrée. */
-[data-theme="coffre"] .case.verrouillee .interieur { visibility: hidden; }
+[data-theme^="coffre"] .case.verrouillee .interieur { visibility: hidden; }
 
 /* Téléphone d'abord : en-tête compact pour que les 24 cases tiennent sur un écran (iPhone 14 Pro Max). */
-[data-theme="coffre"] .page { padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
-[data-theme="coffre"] .entete { margin-bottom: 0; }
-[data-theme="coffre"] .titre { font-size: clamp(30px, 9vw, 42px); margin: 6px 0 2px; }
-[data-theme="coffre"] .sous-titre { font-size: 13px; margin-bottom: 10px; }
-[data-theme="coffre"] .bandeau { padding: 8px 14px; margin: 0 0 14px; font-size: 14px; }
-[data-theme="coffre"] .calendrier { gap: 10px; }
-[data-theme="coffre"] .case .numero { font-size: clamp(26px, 7.6vw, 36px); }
-[data-theme="coffre"] .case .porte::before { inset: 5px; border-radius: 11px; }
-[data-theme="coffre"] .case.aujourdhui::before { top: -8px; font-size: 9px; padding: 1px 8px; }
+[data-theme^="coffre"] .page { padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
+[data-theme^="coffre"] .entete { margin-bottom: 0; }
+[data-theme^="coffre"] .titre { font-size: clamp(30px, 9vw, 42px); margin: 6px 0 2px; }
+[data-theme^="coffre"] .sous-titre { font-size: 13px; margin-bottom: 10px; }
+[data-theme^="coffre"] .bandeau { padding: 8px 14px; margin: 0 0 14px; font-size: 14px; }
+[data-theme^="coffre"] .calendrier { gap: 10px; }
+[data-theme^="coffre"] .case .numero { font-size: clamp(26px, 7.6vw, 36px); }
+[data-theme^="coffre"] .case .porte::before { inset: 5px; border-radius: 11px; }
+[data-theme^="coffre"] .case.aujourdhui::before { top: -8px; font-size: 9px; padding: 1px 8px; }
 
 /* Explication « ajouter à l'écran d'accueil » (première visite). */
 .raccourci { position: fixed; inset: 0; z-index: 70; display: grid; place-items: end center; background: rgba(3, 5, 14, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: raccourci-fondu 0.3s ease; }
@@ -1608,8 +1608,8 @@ a.btn { text-decoration: none; }
 @keyframes raccourci-monte { from { transform: translateY(40px); opacity: 0; } }
 
 /* En-tête du Coffre : nom doré en deux temps, petites étoiles qui scintillent, mot personnel. */
-[data-theme="coffre"] .titre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 6px; text-shadow: none; }
-[data-theme="coffre"] .titre .mot {
+[data-theme^="coffre"] .titre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 6px; text-shadow: none; }
+[data-theme^="coffre"] .titre .mot {
   font-size: clamp(38px, 11.5vw, 54px); line-height: 0.95; padding: 0 0.08em 0.08em;
   background: linear-gradient(100deg, #c9923f 0%, #ffe7b5 30%, #fff6e2 42%, #f2c879 55%, #b07a2e 80%, #ffe7b5 100%);
   background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -1617,68 +1617,68 @@ a.btn { text-decoration: none; }
   animation: coffre-reflet 7s ease-in-out infinite;
 }
 @keyframes coffre-reflet { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
-[data-theme="coffre"] .titre .suite {
+[data-theme^="coffre"] .titre .suite {
   display: flex; align-items: center; gap: 10px; width: min(78%, 300px);
   font: 700 11px/1 var(--police-texte); font-style: normal; letter-spacing: 0.42em; text-transform: uppercase; color: rgba(255, 220, 160, 0.85);
 }
-[data-theme="coffre"] .titre .suite::before, [data-theme="coffre"] .titre .suite::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 200, 121, 0.7)); }
-[data-theme="coffre"] .titre .suite::after { background: linear-gradient(90deg, rgba(242, 200, 121, 0.7), transparent); }
-[data-theme="coffre"] .titre .suite span { margin-right: -0.42em; }
-[data-theme="coffre"] .titre::before, [data-theme="coffre"] .titre::after {
+[data-theme^="coffre"] .titre .suite::before, [data-theme^="coffre"] .titre .suite::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 200, 121, 0.7)); }
+[data-theme^="coffre"] .titre .suite::after { background: linear-gradient(90deg, rgba(242, 200, 121, 0.7), transparent); }
+[data-theme^="coffre"] .titre .suite span { margin-right: -0.42em; }
+[data-theme^="coffre"] .titre::before, [data-theme^="coffre"] .titre::after {
   content: "✦"; position: absolute; color: #ffe7b5; font-size: 12px; text-shadow: 0 0 10px rgba(255, 210, 140, 0.9);
   animation: coffre-scintille 2.6s ease-in-out infinite;
 }
-[data-theme="coffre"] .titre::before { left: 9%; top: 4px; }
-[data-theme="coffre"] .titre::after { right: 10%; top: 26px; font-size: 9px; animation-delay: 1.3s; }
+[data-theme^="coffre"] .titre::before { left: 9%; top: 4px; }
+[data-theme^="coffre"] .titre::after { right: 10%; top: 26px; font-size: 9px; animation-delay: 1.3s; }
 @keyframes coffre-scintille { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
-[data-theme="coffre"] .sous-titre { font-size: 13px; color: rgba(233, 220, 198, 0.75); margin-bottom: 12px; }
-[data-theme="coffre"] .sous-titre .salut { color: #ffe7b5; font-weight: 700; }
-[data-theme="coffre"] #btn-joueuse { font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { [data-theme="coffre"] .titre .mot, [data-theme="coffre"] .titre::before, [data-theme="coffre"] .titre::after { animation: none; } }
+[data-theme^="coffre"] .sous-titre { font-size: 13px; color: rgba(233, 220, 198, 0.75); margin-bottom: 12px; }
+[data-theme^="coffre"] .sous-titre .salut { color: #ffe7b5; font-weight: 700; }
+[data-theme^="coffre"] #btn-joueuse { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { [data-theme^="coffre"] .titre .mot, [data-theme^="coffre"] .titre::before, [data-theme^="coffre"] .titre::after { animation: none; } }
 
 /* Cases déjà ouvertes : la porte disparaît, on voit l'intérieur en velours avec un cadre doré.
    Fermées = verre bleu givré ; ouverte (jeu en cours) = velours + « À finir » ; terminée = velours + ✓ doré. */
-[data-theme="coffre"] .case.ouverte .porte, [data-theme="coffre"] .case.terminee .porte {
+[data-theme^="coffre"] .case.ouverte .porte, [data-theme^="coffre"] .case.terminee .porte {
   transform: rotateY(-100deg); opacity: 0; transition: transform 0.6s ease, opacity 0.4s ease 0.2s; pointer-events: none;
 }
-[data-theme="coffre"] .case.ouverte .interieur, [data-theme="coffre"] .case.terminee .interieur {
+[data-theme^="coffre"] .case.ouverte .interieur, [data-theme^="coffre"] .case.terminee .interieur {
   background-image: var(--grain), radial-gradient(circle at 50% 25%, #fff8ea 0%, #f3e2c0 50%, #d8b57a 100%);
   border: 1.5px solid #f2c879; color: #5a1428;
   box-shadow: inset 0 0 0 4px rgba(255, 248, 234, 0.5), inset 0 0 0 5px rgba(176, 122, 46, 0.45), 0 0 18px rgba(242, 200, 121, 0.3), 0 8px 20px rgba(0, 0, 0, 0.4);
 }
-[data-theme="coffre"] .case.ouverte .flocon-case, [data-theme="coffre"] .case.terminee .flocon-case { color: #7a1e33; text-shadow: none; }
-[data-theme="coffre"] .case.ouverte .points-case, [data-theme="coffre"] .case.terminee .points-case { color: #8a5a20; }
-[data-theme="coffre"] .case.terminee::after {
+[data-theme^="coffre"] .case.ouverte .flocon-case, [data-theme^="coffre"] .case.terminee .flocon-case { color: #7a1e33; text-shadow: none; }
+[data-theme^="coffre"] .case.ouverte .points-case, [data-theme^="coffre"] .case.terminee .points-case { color: #8a5a20; }
+[data-theme^="coffre"] .case.terminee::after {
   content: "✓"; position: absolute; z-index: 3; top: -7px; right: -5px; width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; font: 800 12px/1 var(--police-texte); color: #2a1408;
   background: linear-gradient(135deg, #b83a52, #6b1a2e); color: #ffe7b5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
-[data-theme="coffre"] .case.ouverte .interieur::after {
+[data-theme^="coffre"] .case.ouverte .interieur::after {
   content: "À finir"; position: absolute; bottom: 7px; left: 0; right: 0; text-align: center;
   font: 700 9px/1 var(--police-texte); letter-spacing: 0.14em; text-transform: uppercase; color: #8a5a20;
 }
-[data-theme="coffre"] .case.ouverte .etincelle { font-size: 22px; filter: drop-shadow(0 0 6px rgba(176, 122, 46, 0.6)); }
+[data-theme^="coffre"] .case.ouverte .etincelle { font-size: 22px; filter: drop-shadow(0 0 6px rgba(176, 122, 46, 0.6)); }
 
 /* Défilement stable : pas de flou d'arrière-plan sur les 24 cases (lourd à redessiner sur iPhone). */
-[data-theme="coffre"] .case .porte { backdrop-filter: none; -webkit-backdrop-filter: none; }
-[data-theme="coffre"] .case, [data-theme="coffre"] .case .porte { transform-style: flat; }
-[data-theme="coffre"] .calendrier { perspective: none; }
+[data-theme^="coffre"] .case .porte { backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme^="coffre"] .case, [data-theme^="coffre"] .case .porte { transform-style: flat; }
+[data-theme^="coffre"] .calendrier { perspective: none; }
 
 /* Une couleur par état (retour de Gilles) :
    à ouvrir = bleu nuit au contour doré ; à finir = vert sapin velours ; terminée = ivoire, lettre bordeaux. */
-[data-theme="coffre"] .case.ouverte .interieur {
+[data-theme^="coffre"] .case.ouverte .interieur {
   background-image: var(--grain), radial-gradient(circle at 50% 25%, #2f6b4f 0%, #1b4a35 55%, #0e2c1f 100%);
   border: 1.5px solid rgba(242, 200, 121, 0.75); color: #ffe7b5;
   box-shadow: inset 0 0 0 4px rgba(14, 44, 31, 0.6), inset 0 0 0 5px rgba(242, 200, 121, 0.3), 0 0 16px rgba(80, 180, 130, 0.25), 0 8px 20px rgba(0, 0, 0, 0.4);
 }
-[data-theme="coffre"] .case.ouverte .interieur::after { color: #ffe7b5; }
-[data-theme="coffre"] .case.ouverte .etincelle { filter: drop-shadow(0 0 8px rgba(255, 220, 150, 0.7)); }
-[data-theme="coffre"] .case.terminee .interieur {
+[data-theme^="coffre"] .case.ouverte .interieur::after { color: #ffe7b5; }
+[data-theme^="coffre"] .case.ouverte .etincelle { filter: drop-shadow(0 0 8px rgba(255, 220, 150, 0.7)); }
+[data-theme^="coffre"] .case.terminee .interieur {
   background-image: var(--grain), radial-gradient(circle at 50% 25%, #ffffff 0%, #f6efe2 55%, #e6d8bf 100%);
   border: 1.5px solid #c9a35c;
 }
 /* Pastille « Aujourd'hui » : bordeaux et ivoire, lisible sur toutes les couleurs. */
-[data-theme="coffre"] .case.aujourdhui::before {
+[data-theme^="coffre"] .case.aujourdhui::before {
   background: linear-gradient(90deg, #8e2440, #6b1a2e); color: #fff4dc; border: 1px solid rgba(242, 200, 121, 0.8);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
@@ -1690,3 +1690,79 @@ a.btn { text-decoration: none; }
 [data-theme="coffre"] .case[data-n="5"], [data-theme="coffre"] .case[data-n="12"] { grid-row: span 2; }
 [data-theme="coffre"] .case[data-n="20"] .numero, [data-theme="coffre"] .case[data-n="13"] .numero,
 [data-theme="coffre"] .case[data-n="5"] .numero, [data-theme="coffre"] .case[data-n="12"] .numero { font-size: clamp(32px, 9.5vw, 46px); font-style: italic; }
+
+/* ============================================================ variante « coffre-boudoir » (calendrier de Béné)
+   Tout le thème « coffre » (mêmes formes, même pavage), en bordeaux velours, rose poudré et or, à la lueur des bougies. */
+:root[data-theme="coffre-boudoir"] {
+  --nuit-1: #12050b; --nuit-2: #240a16; --nuit-3: #3d1024;
+  --texte-doux: #e0c3cb; --carte-bord: rgba(255, 214, 200, 0.2);
+  --rose: #e8b4b8; --rose-clair: #f6d6d6;
+}
+[data-theme="coffre-boudoir"] body { background: #12050b; }
+[data-theme="coffre-boudoir"] body::after {
+  background:
+    radial-gradient(circle at 10% 22%, rgba(255, 170, 120, 0.16), transparent 90px),
+    radial-gradient(circle at 92% 10%, rgba(255, 190, 170, 0.12), transparent 130px),
+    radial-gradient(circle at 85% 70%, rgba(232, 120, 140, 0.10), transparent 160px),
+    radial-gradient(circle at 6% 85%, rgba(255, 180, 150, 0.08), transparent 140px),
+    radial-gradient(ellipse 120% 50% at 50% 115%, rgba(255, 140, 90, 0.12), transparent 60%),
+    radial-gradient(ellipse 90% 70% at 50% -10%, #4a1428 0%, #240a16 45%, #12050b 100%);
+}
+[data-theme="coffre-boudoir"] .sous-titre { color: rgba(240, 214, 218, 0.78); }
+[data-theme="coffre-boudoir"] .titre .mot {
+  background: linear-gradient(100deg, #c98a6a 0%, #f6d6d6 30%, #fff4ee 42%, #f2c879 55%, #b0603e 80%, #f6d6d6 100%);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 160, 150, 0.35));
+}
+[data-theme="coffre-boudoir"] .titre .suite { color: rgba(246, 214, 214, 0.9); }
+[data-theme="coffre-boudoir"] .titre::before, [data-theme="coffre-boudoir"] .titre::after { content: "♥"; color: #f6d6d6; text-shadow: 0 0 10px rgba(255, 170, 170, 0.9); }
+[data-theme="coffre-boudoir"] .sous-titre .salut { color: #f6d6d6; }
+
+/* À ouvrir : verre bordeaux, contour doré. */
+[data-theme="coffre-boudoir"] .case .porte {
+  background:
+    var(--grain),
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.10), transparent 55%),
+    linear-gradient(160deg, rgba(110, 30, 58, 0.8), rgba(40, 10, 24, 0.9));
+  border: 1px solid rgba(255, 210, 200, 0.12);
+}
+[data-theme="coffre-boudoir"] .case.verrouillee .porte .numero { color: rgba(240, 200, 210, 0.7); }
+[data-theme="coffre-boudoir"] .case.verrouillee .porte::after { content: "♥"; color: rgba(240, 190, 200, 0.5); }
+[data-theme="coffre-boudoir"] .case.disponible .porte {
+  background:
+    var(--grain),
+    radial-gradient(circle at 50% 120%, rgba(255, 150, 110, 0.42), rgba(255, 120, 100, 0.08) 55%, transparent 75%),
+    linear-gradient(160deg, #6e1e3a, #3a0e22);
+  border: 1px solid rgba(255, 214, 190, 0.5);
+}
+/* Le grand soir (24) : velours rose et or. */
+[data-theme="coffre-boudoir"] .case.grande .porte {
+  background:
+    var(--grain),
+    radial-gradient(circle at 50% 40%, rgba(255, 220, 200, 0.28), transparent 60%),
+    linear-gradient(160deg, #b0485f, #5a1630);
+  border: 1px solid rgba(255, 214, 190, 0.6);
+}
+[data-theme="coffre-boudoir"] .case.grande .porte::after,
+[data-theme="coffre-boudoir"] .case.verrouillee.grande .porte::after { content: "Le grand soir"; color: rgba(255, 236, 228, 0.8); }
+/* À finir : rose poudré ; terminée : ivoire, lettre bordeaux. */
+[data-theme="coffre-boudoir"] .case.ouverte .interieur {
+  background-image: var(--grain), radial-gradient(circle at 50% 25%, #f3c9cb 0%, #dd9fa6 55%, #b86f7c 100%);
+  border: 1.5px solid rgba(242, 200, 121, 0.85); color: #5a1428;
+  box-shadow: inset 0 0 0 4px rgba(255, 240, 240, 0.35), inset 0 0 0 5px rgba(176, 122, 46, 0.4), 0 0 16px rgba(240, 160, 170, 0.3), 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+[data-theme="coffre-boudoir"] .case.ouverte .interieur::after { color: #5a1428; }
+[data-theme="coffre-boudoir"] .case.ouverte .etincelle { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7)); }
+
+/* Fenêtres, feuille « écran d'accueil ». */
+[data-theme="coffre-boudoir"] .fenetre { background: linear-gradient(180deg, #3a1024, #1c0711); border-color: rgba(255, 214, 200, 0.18); }
+[data-theme="coffre-boudoir"] .raccourci .feuille { background: linear-gradient(180deg, #3d1024, #1e0812); border-color: rgba(255, 214, 200, 0.25); }
+[data-theme="coffre-boudoir"] .raccourci h2 { color: #f6d6d6; }
+[data-theme="coffre-boudoir"] .raccourci .pictos svg { stroke: #f3b6c0; }
+
+/* Pavage de Béné : mêmes emplacements que chez les garçons (2 larges, 2 hautes), avec ses numéros. */
+[data-theme="coffre-boudoir"] .calendrier { grid-auto-flow: row; }
+[data-theme="coffre-boudoir"] .case[data-n="6"], [data-theme="coffre-boudoir"] .case[data-n="16"] { grid-column: span 2; }
+[data-theme="coffre-boudoir"] .case[data-n="21"], [data-theme="coffre-boudoir"] .case[data-n="22"] { grid-row: span 2; }
+[data-theme="coffre-boudoir"] .case[data-n="6"] .numero, [data-theme="coffre-boudoir"] .case[data-n="16"] .numero,
+[data-theme="coffre-boudoir"] .case[data-n="21"] .numero, [data-theme="coffre-boudoir"] .case[data-n="22"] .numero { font-size: clamp(32px, 9.5vw, 46px); font-style: italic; }
