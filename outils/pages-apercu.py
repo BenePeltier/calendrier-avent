@@ -16,6 +16,12 @@ PAGES = {
     # Pages personnelles : le joueur vient de sa clé secrète dans le lien (?j=…), jamais de ce dépôt.
     "anthony": ("Le Coffre de l’Avent · Anthony", None),
     "matteo": ("Le Coffre de l’Avent · Matteo", None),
+    # Calendrier de Béné : son thème, son nom d'appli et sa description.
+    "bene": ("24 nuits pour toi", None),
+}
+# Réglages propres à une page : thème affiché dès le chargement, nom sur l'écran d'accueil, couleur, description.
+OPTIONS = {
+    "bene": {"theme": "coffre-boudoir", "appli": "24 nuits", "couleur": "#12050b", "description": "Une nuit, un jeu, un mot doux. Jusqu’à Noël."},
 }
 
 source = (RACINE / "index.html").read_text(encoding="utf-8")
@@ -24,6 +30,12 @@ for dossier, (titre, joueur) in PAGES.items():
     page = source.replace('<meta charset="utf-8">', tete, 1)
     page = re.sub(r"<title>[^<]*</title>", f"<title>{titre}</title>", page, count=1)
     page = re.sub(r'(<meta property="og:title" content=")[^"]*(">)', rf"\g<1>{titre}\g<2>", page, count=1)
+    o = OPTIONS.get(dossier)
+    if o:
+        page = page.replace('|| "coffre";', f'|| "{o['theme']}";', 1)
+        page = re.sub(r'(<meta name="apple-mobile-web-app-title" content=")[^"]*(">)', rf"\g<1>{o['appli']}\g<2>", page, count=1)
+        page = re.sub(r'(<meta name="theme-color" content=")[^"]*(">)', rf'\g<1>{o["couleur"]}\g<2>\n  <meta name="couleur-appli" content="{o["couleur"]}">', page, count=1)
+        page = re.sub(r'(<meta (?:name="description"|property="og:description") content=")[^"]*(">)', rf"\g<1>{o['description']}\g<2>", page)
     page = page.replace("<!doctype html>", f"<!doctype html>\n<!-- Copie générée par outils/pages-apercu.py : ne pas modifier à la main. -->", 1)
     (RACINE / dossier).mkdir(exist_ok=True)
     (RACINE / dossier / "index.html").write_text(page, encoding="utf-8")
