@@ -85,6 +85,7 @@
       if (!joueur || !etat.moi) { joueur = null; ecranChoix(); return; }
       dessinerCalendrier();
       surveiller();
+      if (!testId) setTimeout(proposerRaccourci, 1200);
     } catch (e) {
       contenu.replaceChildren(el("p", { class: "bandeau", text: `Impossible de charger le calendrier : ${e.message}` }));
     }
@@ -136,6 +137,79 @@
       14: "houx-2 bd", 15: "brin-g hd", 18: "houx-1 hd", 19: "branche-baies bg", 20: "brin-baies-2 bg", 21: "houx-2 bg", 23: "brin-g bd", 24: "couronne",
     },
   };
+
+  // ------------------------------------------------------------ raccourci sur l'écran d'accueil
+  // Le manifeste démarre sur l'adresse exacte (avec ?c= et ?j=) : l'icône ouvre toujours le bon calendrier.
+  try {
+    const lien = document.querySelector('link[rel="manifest"]');
+    if (lien && slug) {
+      const abs = (f) => new URL(f, document.baseURI).href;
+      const m = { name: document.title, short_name: "Le Coffre", start_url: location.href, scope: abs("./"), display: "standalone",
+        background_color: "#070b1a", theme_color: "#070b1a", lang: "fr",
+        icons: [{ src: abs("icone-512.png"), sizes: "512x512", type: "image/png" }, { src: abs("icone-180.png"), sizes: "180x180", type: "image/png" }] };
+      lien.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
+    }
+  } catch (e) {}
+  let invite = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; });
+
+  function proposerRaccourci() {
+    const installe = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    let vu = 0;
+    try { vu = Number(localStorage.getItem("cal-raccourci") || 0); } catch (e) {}
+    if (installe || vu >= 2 || document.querySelector(".voile, .raccourci")) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!ios && !/Android/.test(ua)) return;
+    const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = d; return el("span", { class: "pictos" }, s); };
+    const partager = () => svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/>');
+    const plus = () => svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>');
+    const fermer = (fait) => {
+      try { localStorage.setItem("cal-raccourci", fait ? 9 : vu + 1); } catch (e) {}
+      fond.remove();
+    };
+    let etapes;
+    if (ios) etapes = [
+      el("li", {}, el("span", {}, "Touche ", partager(), " « Partager », en bas de Safari (ou en haut à droite).")),
+      el("li", {}, el("span", {}, "Fais défiler et choisis ", plus(), " « Sur l’écran d’accueil »."))
+      , el("li", {}, el("span", { text: "Touche « Ajouter ». Le Coffre s’ouvrira comme une vraie appli, en plein écran." })),
+    ];
+    else etapes = [
+      el("li", {}, el("span", { text: "Touche le menu ⋮ en haut à droite de Chrome." })),
+      el("li", {}, el("span", { text: "Choisis « Ajouter à l’écran d’accueil » (ou « Installer l’application »)." })),
+      el("li", {}, el("span", { text: "Confirme. Le Coffre s’ouvrira comme une vraie appli." })),
+    ];
+    const actions = el("div", { class: "actions" },
+      el("button", { type: "button", class: "btn secondaire", text: "Plus tard", onclick: () => fermer(false) }),
+      invite && !ios
+        ? el("button", { type: "button", class: "btn", text: "Installer", onclick: async () => { invite.prompt(); const r = await invite.userChoice; fermer(r.outcome === "accepted"); } })
+        : el("button", { type: "button", class: "btn", text: "C’est fait", onclick: () => fermer(true) }));
+    const fond = el("div", { class: "raccourci", role: "dialog", "aria-modal": "true" },
+      el("div", { class: "feuille" },
+        el("h2", { text: "Garde ton Coffre sous la main" }),
+        el("p", { text: "Ajoute-le à ton écran d’accueil : une icône rien qu’à toi, et chaque matin ta case du jour en un geste." }),
+        el("ol", {}, etapes), actions));
+    fond.addEventListener("click", (e) => { if (e.target === fond) fermer(false); });
+    document.body.appendChild(fond);
+  }
+
+  // Toutes les cases sur un seul écran de téléphone : la hauteur des rangées s'adapte à la place restante.
+  function ajusterGrille() {
+    const g = contenu.querySelector(".calendrier");
+    if (!g) return;
+    const gap = parseFloat(getComputedStyle(g).rowGap) || 10;
+    const cellules = [...g.children].reduce((n, c) => n + (c.classList.contains("grande") ? 4 : c.classList.contains("large") ? 2 : 1), 0);
+    const lignes = Math.ceil(cellules / 4);
+    const haut = g.getBoundingClientRect().top + window.scrollY;
+    const bas = parseFloat(getComputedStyle(document.querySelector(".page")).paddingBottom) || 16;
+    const dispo = window.innerHeight - haut - bas;
+    const largeur = (g.clientWidth - 3 * gap) / 4;
+    const h = Math.max(58, Math.min(largeur, (dispo - (lignes - 1) * gap) / lignes));
+    g.style.gridAutoRows = `${Math.floor(h)}px`;
+  }
+  window.addEventListener("resize", ajusterGrille);
+  new MutationObserver(ajusterGrille).observe(contenu, { childList: true });
+  new MutationObserver(ajusterGrille).observe(bandeau, { childList: true, attributes: true });
 
   function dessinerCalendrier() {
     btnJoueuse.textContent = etat.moi ? `${etat.moi.prenom}${etat.joueurs.some((j) => j.id) ? " ▾" : ""}` : "…";

@@ -1574,3 +1574,33 @@ a.btn { text-decoration: none; }
 .wahoo.eclat .wahoo-flash { animation-duration: 0.6s; }
 /* Case encore fermée : on ne voit pas l'intérieur à travers la porte givrée. */
 [data-theme="coffre"] .case.verrouillee .interieur { visibility: hidden; }
+
+/* Téléphone d'abord : en-tête compact pour que les 24 cases tiennent sur un écran (iPhone 14 Pro Max). */
+[data-theme="coffre"] .page { padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
+[data-theme="coffre"] .entete { margin-bottom: 0; }
+[data-theme="coffre"] .titre { font-size: clamp(30px, 9vw, 42px); margin: 6px 0 2px; }
+[data-theme="coffre"] .sous-titre { font-size: 13px; margin-bottom: 10px; }
+[data-theme="coffre"] .bandeau { padding: 8px 14px; margin: 0 0 14px; font-size: 14px; }
+[data-theme="coffre"] .calendrier { gap: 10px; }
+[data-theme="coffre"] .case .numero { font-size: clamp(26px, 7.6vw, 36px); }
+[data-theme="coffre"] .case .porte::before { inset: 5px; border-radius: 11px; }
+[data-theme="coffre"] .case.aujourdhui::before { top: -8px; font-size: 9px; padding: 1px 8px; }
+
+/* Explication « ajouter à l'écran d'accueil » (première visite). */
+.raccourci { position: fixed; inset: 0; z-index: 70; display: grid; place-items: end center; background: rgba(3, 5, 14, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: raccourci-fondu 0.3s ease; }
+.raccourci .feuille {
+  width: min(100%, 480px); margin: 0 10px max(10px, env(safe-area-inset-bottom)); padding: 22px 20px 18px; border-radius: 26px;
+  background: linear-gradient(180deg, #19214c, #0d1333); border: 1px solid rgba(255, 231, 181, 0.22); color: #f3ead9;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5); animation: raccourci-monte 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.raccourci h2 { margin: 0 0 6px; font: 400 italic 26px/1.1 var(--police-titre, Georgia), serif; color: #ffe7b5; }
+.raccourci p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; color: #d9d0c0; }
+.raccourci ol { margin: 0 0 16px; padding: 0; list-style: none; counter-reset: e; }
+.raccourci li { counter-increment: e; display: flex; gap: 12px; align-items: center; padding: 8px 0; font-size: 15px; line-height: 1.35; }
+.raccourci li::before { content: counter(e); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(90deg, #ffd38a, #f2a65a); color: #2a1408; font-weight: 800; font-size: 13px; }
+.raccourci .pictos { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); vertical-align: middle; margin: 0 2px; }
+.raccourci .pictos svg { width: 16px; height: 16px; stroke: #9fc4ff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.raccourci .actions { display: flex; gap: 10px; }
+.raccourci .actions .btn { flex: 1; }
+@keyframes raccourci-fondu { from { opacity: 0; } }
+@keyframes raccourci-monte { from { transform: translateY(40px); opacity: 0; } }
