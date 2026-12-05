@@ -268,8 +268,16 @@
       b.addEventListener("click", () => toucherCase(c, b));
       return b;
     }));
-    const tout = etat.cases.length > 0 && etat.cases.every((c) => c.resolue);
-    const voirImage = tout ? el("div", { class: "rangee centre", style: "margin-top:16px" },
+    const tout = (etat.cases.length > 0 && etat.cases.every((c) => c.resolue)) || !!etat.fond_complet;
+    let basculer = null;
+    if (etat.fond_complet) {
+      basculer = el("button", { class: "btn", type: "button", text: "🎄 Revoir mes cases" });
+      basculer.addEventListener("click", () => {
+        const cases = grille.classList.toggle("voir-cases");
+        basculer.textContent = cases ? "🖼️ Revoir la photo" : "🎄 Revoir mes cases";
+      });
+    }
+    const voirImage = tout ? el("div", { class: "rangee centre", style: "margin-top:16px;gap:10px;flex-wrap:wrap" }, basculer,
       el("button", { class: "btn", type: "button", text: "🖼️ Voir l’image en entier", onclick: imageEntiere })) : null;
     contenu.replaceChildren(grille, voirImage || "");
     majBandeau();
@@ -317,7 +325,18 @@
     const iw = f.img.naturalWidth || 400, ih = f.img.naturalHeight || 700;
     const k = Math.max(g.width / iw, g.height / ih);
     const bw = iw * k, bh = ih * k, ox = (bw - g.width) / 2, oy = (bh - g.height) / 2;
-    for (const b of grille.querySelectorAll(etat.fond_ouverte ? ".case.terminee, .case.ouverte" : ".case.terminee")) {
+    // Le dernier jour (dernière case réussie) : la photo entière, sans les cadres, avec le message éventuel.
+    const complet = !!etat.fond_complet;
+    if (complet) {
+      grille.classList.add("photo-complete");
+      grille.style.backgroundImage = `url("${f.src}")`;
+      grille.style.backgroundSize = `${bw}px ${bh}px`;
+      grille.style.backgroundPosition = `${-ox}px ${-oy}px`;
+      if (etat.fond_message && !grille.querySelector(".message-photo")) {
+        grille.append(el("div", { class: "message-photo", "aria-hidden": "true" }, el("p", { text: etat.fond_message })));
+      }
+    }
+    for (const b of grille.querySelectorAll(complet ? ".case" : etat.fond_ouverte ? ".case.terminee, .case.ouverte" : ".case.terminee")) {
       const r = b.getBoundingClientRect();
       const int = b.querySelector(".interieur");
       b.classList.add("avec-fond");
@@ -336,7 +355,9 @@
     const { fenetre, fermer } = fenetreModale("L’image en entier");
     fenetre.append(
       el("div", { class: "fenetre-entete" }, el("div", {}, el("h2", { text: "L’image en entier" })), boutonFermer(fermer)),
-      el("img", { class: "image-entiere", src: fond.src || FOND_DEFAUT, alt: "L’image cachée derrière les portes" }));
+      el("div", { class: "image-entiere-cadre" },
+        el("img", { class: "image-entiere", src: fond.src || FOND_DEFAUT, alt: "L’image cachée derrière les portes" }),
+        etat.fond_message ? el("div", { class: "message-photo" }, el("p", { text: etat.fond_message })) : null));
   }
 
   // ------------------------------------------------------------ cadeau surprise

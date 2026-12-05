@@ -1779,3 +1779,27 @@ a.btn { text-decoration: none; }
   background: rgba(27, 74, 53, 0.9); color: #ffe7b5;
 }
 [data-theme^="coffre"] .case.ouverte.avec-fond .etincelle { display: none; }
+
+/* Le dernier jour : la photo entière remplace la grille (les cases restent touchables, invisibles). */
+.calendrier.photo-complete { position: relative; background-repeat: no-repeat; border-radius: 18px; box-shadow: 0 0 0 1.5px rgba(242, 200, 121, 0.9), 0 0 40px rgba(242, 200, 121, 0.25), 0 14px 40px rgba(0, 0, 0, 0.5); animation: photo-apparait 1.6s ease both; }
+.calendrier.photo-complete:not(.voir-cases) .case { opacity: 0; }
+.calendrier.photo-complete.voir-cases { background-image: none !important; box-shadow: none; }
+.calendrier.photo-complete.voir-cases .message-photo { display: none; }
+.calendrier .case { transition: opacity 0.5s ease; }
+@keyframes photo-apparait { from { filter: brightness(0.3) blur(6px); } to { filter: none; } }
+.message-photo {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none;
+  padding: 70px 18px 22px; border-radius: 0 0 18px 18px; text-align: center;
+  background: linear-gradient(to top, rgba(10, 8, 20, 0.85) 0%, rgba(10, 8, 20, 0.55) 55%, rgba(10, 8, 20, 0) 100%);
+}
+.message-photo p {
+  margin: 0; font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 500;
+  font-size: clamp(24px, 7.2vw, 34px); line-height: 1.2; color: #fff4dc;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8), 0 0 24px rgba(242, 200, 121, 0.35);
+  animation: message-apparait 2.4s ease 1.2s both;
+}
+@keyframes message-apparait { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.image-entiere-cadre { position: relative; }
+.image-entiere-cadre .message-photo { border-radius: 0 0 12px 12px; padding-top: 50px; }
+.image-entiere-cadre .message-photo p { font-size: clamp(20px, 6vw, 28px); }
+@media (prefers-reduced-motion: reduce) { .calendrier.photo-complete, .message-photo p { animation: none; } }
