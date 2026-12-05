@@ -292,12 +292,12 @@
     if (!etat.fond && themeDeBase(etat.theme) === "coffre") { fond = { version, src: null, img: null }; return fond; }
     let src = FONDS_THEME[themeDeBase(etat.theme)] || FOND_DEFAUT;
     if (etat.fond) {
-      const cle = `cal-fond-${slug}`;
+      const cle = `cal-fond-${slug}-${joueur || ""}`;
       let cache = null;
       try { cache = JSON.parse(localStorage.getItem(cle) || "null"); } catch (e) {}
       let data = cache && cache.v === etat.fond ? cache.data : null;
       if (!data) {
-        try { data = await rpc("cal_fond", { p_slug: slug }); } catch (e) {}
+        try { data = await rpc("cal_fond", { p_slug: slug, p_joueur: joueur || null }); } catch (e) {}
         if (data) { try { localStorage.setItem(cle, JSON.stringify({ v: etat.fond, data })); } catch (e) {} }
       }
       if (data) {
@@ -317,7 +317,7 @@
     const iw = f.img.naturalWidth || 400, ih = f.img.naturalHeight || 700;
     const k = Math.max(g.width / iw, g.height / ih);
     const bw = iw * k, bh = ih * k, ox = (bw - g.width) / 2, oy = (bh - g.height) / 2;
-    for (const b of grille.querySelectorAll(".case.terminee")) {
+    for (const b of grille.querySelectorAll(etat.fond_ouverte ? ".case.terminee, .case.ouverte" : ".case.terminee")) {
       const r = b.getBoundingClientRect();
       const int = b.querySelector(".interieur");
       b.classList.add("avec-fond");
