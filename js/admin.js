@@ -74,11 +74,11 @@
   // ------------------------------------------------------------ squelette
 
   function dessiner() {
-    const noms = { jour: "Aujourd’hui", cases: "Cases", suivi: "Suivi", reglages: "Réglages" };
+    const noms = { jour: "Aujourd’hui", cases: "Cases", suivi: "Suivi", vitrine: "Vitrine", reglages: "Réglages" };
     const onglets = el("div", { class: "onglets", role: "tablist" }, Object.entries(noms).map(([k, v]) =>
       el("button", { type: "button", role: "tab", class: onglet === k ? "actif" : null, "aria-selected": onglet === k ? "true" : "false", text: v,
         onclick: () => { onglet = k; dessiner(); } })));
-    const vues = { jour: vueJour, cases: vueCases, suivi: vueSuivi, reglages: vueReglages };
+    const vues = { jour: vueJour, cases: vueCases, suivi: vueSuivi, vitrine: vueVitrine, reglages: vueReglages };
     contenu.replaceChildren(onglets, vues[onglet]());
   }
 
@@ -491,6 +491,30 @@
                   } catch (e) { E.toast(e.message); }
                 } }));
             }))))));
+  }
+
+  // ------------------------------------------------------------ la Vitrine : soldes et cadeaux réservés
+
+  function vueVitrine() {
+    const zone = el("div", {}, el("p", { class: "chargement", text: "Chargement de la vitrine…" }));
+    rpc("adm_vitrine", { p_slug: slug, p_pin: pin }).then((d) => {
+      if (!d.a_partir_de) { zone.replaceChildren(el("div", { class: "bandeau", text: "La vitrine n’est pas encore installée." })); return; }
+      const quand = new Date(d.a_partir_de).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+      const achats = [];
+      for (const a of d.articles || []) for (const x of a.achats || []) achats.push({ ...x, nom: a.nom, points: a.points });
+      achats.sort((a, b) => new Date(b.le) - new Date(a.le));
+      zone.replaceChildren(
+        el("div", { class: "bloc" }, el("p", { class: "consigne", text: `Ouverture : ${quand}.` }),
+          el("table", { class: "suivi" },
+            el("thead", {}, el("tr", {}, el("th", { text: "" }), el("th", { text: "Gagnés" }), el("th", { text: "Solde" }))),
+            el("tbody", {}, (d.joueurs || []).map((j) => el("tr", {}, el("td", { text: j.prenom }), el("td", { text: fmtNombre.format(j.gagnes) }), el("td", {}, el("strong", { text: fmtNombre.format(j.solde) }))))))),
+        el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "🎁 Cadeaux réservés" }),
+          achats.length ? el("ul", { class: "regles" }, achats.map((x) => el("li", {}, el("strong", { text: x.prenom }), ` : ${x.nom} (${fmtNombre.format(x.points)} pts), le ${new Date(x.le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`)))
+            : el("p", { class: "consigne", text: "Rien de réservé pour l’instant." })),
+        el("div", { class: "bloc" }, el("p", { class: "etiquette-bloc", text: "Les cadeaux en vitrine" }),
+          el("ul", { class: "regles" }, (d.articles || []).map((a) => el("li", { text: `${a.pour ? a.pour + " · " : ""}${a.nom} : ${fmtNombre.format(a.points)} pts` })))));
+    }).catch((e) => zone.replaceChildren(el("p", { class: "message erreur", text: e.message })));
+    return zone;
   }
 
   // ------------------------------------------------------------ réglages

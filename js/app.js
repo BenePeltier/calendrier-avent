@@ -283,6 +283,88 @@
     majBandeau();
     placerFond(grille);
     proposerSurprise();
+    majVitrine();
+  }
+
+  // ------------------------------------------------------------ la Vitrine : des cadeaux achetés avec les points
+  // Un bouton 🎁 dans l'en-tête dès l'ouverture ; la première fois, une révélation plein écran.
+
+  function majVitrine() {
+    const v = etat && etat.vitrine;
+    let btn = document.getElementById("btn-vitrine");
+    if (!v || !v.vitrine_ouverte || !etat.moi) { if (btn) btn.remove(); return; }
+    if (!btn) {
+      btn = el("button", { class: "puce puce-vitrine", id: "btn-vitrine", type: "button", "aria-label": v.titre, text: "🎁" });
+      btn.addEventListener("click", ouvrirVitrine);
+      btnJoueuse.before(btn);
+    }
+    const cle = `cal-vitrine-vue-${slug}-${joueur}`;
+    let vue = false;
+    try { vue = localStorage.getItem(cle) === "1"; } catch (e) {}
+    if (!vue && !document.querySelector(".voile")) {
+      try { localStorage.setItem(cle, "1"); } catch (e) {}
+      revelerVitrine();
+    }
+  }
+
+  function revelerVitrine() {
+    const v = etat.vitrine;
+    const { fenetre, fermer } = fenetreModale(v.titre);
+    const boite = el("div", { class: "cadeau-boite", "aria-hidden": "true", text: "🎁" });
+    const entrer = el("button", { class: "btn plein", type: "button", text: "Entrer dans la vitrine" });
+    entrer.addEventListener("click", () => { fermer(); setTimeout(ouvrirVitrine, 380); });
+    fenetre.append(el("div", { class: "fenetre-entete" }, el("div", {}), boutonFermer(fermer)),
+      el("div", { class: "cadeau-zone vitrine-revelation" }, boite,
+        el("p", { class: "etiquette-cadeau", text: "Surprise !" }),
+        el("h2", { class: "cadeau-titre", text: v.titre }),
+        el("p", { class: "consigne centre-texte", text: "Le Père Noël a ouvert sa vitrine rien que pour toi. Tes points sont devenus une monnaie : choisis les cadeaux que tu veux, quand tu veux. Achète petit tout de suite, ou économise pour le plus beau." }),
+        el("p", { class: "vitrine-solde-grand" }, el("strong", { text: fmtNombre.format(etat.solde || 0) }), " points à dépenser"),
+        entrer));
+    setTimeout(() => { E.fanfare(); E.confettis(); E.vibre([20, 40, 20]); }, 300);
+  }
+
+  async function ouvrirVitrine() {
+    if (document.querySelector(".voile")) return;
+    const { fenetre, fermer, quandFerme } = fenetreModale(etat.vitrine.titre);
+    let achat = false;
+    quandFerme(async () => { if (achat) { try { await charger(); dessinerCalendrier(); } catch (e) {} } });
+    const corps = el("div", {}, el("p", { class: "chargement", text: "La vitrine s’illumine…" }));
+    fenetre.append(el("div", { class: "fenetre-entete" }, el("div", {}, el("p", { class: "jour", text: etat.moi.prenom }), el("h2", { text: etat.vitrine.titre })), boutonFermer(fermer)), corps);
+    async function dessiner() {
+      let d;
+      try { d = await rpc("cal_vitrine", { p_slug: slug, p_joueur: joueur }); }
+      catch (e) { corps.replaceChildren(el("p", { class: "consigne", text: e.message || "La vitrine est fermée pour l’instant." })); return; }
+      const articles = d.articles || [];
+      const solde = el("div", { class: "vitrine-solde" }, el("span", { text: "Mon solde" }), el("strong", { text: pts(d.solde) }));
+      const liste = el("div", { class: "vitrine-grille" }, articles.map((a) => {
+        const manque = a.points - d.solde;
+        const bouton = el("button", { class: `btn ${a.achete ? "" : "plein"}`, type: "button", disabled: a.achete || manque > 0 ? "" : null,
+          text: a.achete ? "✓ Réservé" : manque > 0 ? `Encore ${fmtNombre.format(manque)} pts` : "Je le veux" });
+        let confirme = false;
+        bouton.addEventListener("click", async () => {
+          if (a.achete || manque > 0) return;
+          if (!confirme) { confirme = true; bouton.textContent = `Confirmer : −${fmtNombre.format(a.points)} pts`; bouton.classList.add("confirmer"); return; }
+          bouton.disabled = true;
+          try {
+            await rpc("cal_acheter", { p_slug: slug, p_joueur: joueur, p_article: a.id });
+            achat = true; E.fanfare(); E.confettis(); E.vibre([20, 40, 20]);
+            E.toast(`🎁 ${a.nom} : réservé ! Le Père Noël est prévenu.`, 3500);
+            dessiner();
+          } catch (e) { bouton.disabled = false; E.toast(e.message || "Oups, réessaie."); }
+        });
+        return el("div", { class: `vitrine-article ${a.achete ? "achete" : ""}` },
+          a.image ? el("div", { class: "vitrine-image" }, el("img", { src: a.image, alt: "", loading: "lazy" })) : el("div", { class: "vitrine-image vide", text: "🎁" }),
+          el("div", { class: "vitrine-texte" },
+            el("p", { class: "vitrine-nom", text: a.nom }),
+            a.description ? el("p", { class: "vitrine-desc", text: a.description }) : null,
+            el("p", { class: "vitrine-prix", text: pts(a.points) })),
+          bouton);
+      }));
+      corps.replaceChildren(solde,
+        articles.length ? liste : el("p", { class: "consigne centre-texte", text: "Le Père Noël installe encore ses cadeaux… Reviens un peu plus tard !" }),
+        el("p", { class: "consigne centre-texte vitrine-note", text: "Tes points gagnés comptent toujours pour le classement, même quand tu les dépenses ici." }));
+    }
+    dessiner();
   }
 
   // ------------------------------------------------------------ image derrière les portes
