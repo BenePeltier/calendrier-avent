@@ -2,6 +2,7 @@
 -- Le classement reste sur les points GAGNÉS ; le solde = gagnés - dépensés.
 alter table public.occasion add column if not exists vitrine_a_partir_de timestamptz;
 alter table public.occasion add column if not exists vitrine_titre text not null default 'La Vitrine du Père Noël';
+alter table public.occasion add column if not exists vitrine_message text;   -- petit mot affiché dans la vitrine (facultatif)
 
 create table if not exists public.vitrine_article (
   id          uuid primary key default gen_random_uuid(),
@@ -39,7 +40,7 @@ begin
     d := replace(d, $r$'prix_flocon', o.prix_flocon,$r$,
                     $r$'prix_flocon', o.prix_flocon,
     'vitrine', case when o.vitrine_a_partir_de is null then null else jsonb_build_object(
-                 'titre', o.vitrine_titre, 'a_partir_de', o.vitrine_a_partir_de,
+                 'titre', o.vitrine_titre, 'message', o.vitrine_message, 'a_partir_de', o.vitrine_a_partir_de,
                  'vitrine_ouverte', now() >= o.vitrine_a_partir_de or coalesce(moi.test, false)) end,
     'solde', case when moi.id is null then null else public._total(o, moi.id) - public._depense(moi.id) end,$r$);
     if position('vitrine_ouverte' in d) = 0 then raise exception 'cal_etat : remplacement impossible'; end if;
@@ -57,6 +58,7 @@ begin
   if o.vitrine_a_partir_de is null or (now() < o.vitrine_a_partir_de and not moi.test) then raise exception 'La vitrine n''est pas encore ouverte'; end if;
   return jsonb_build_object(
     'titre', o.vitrine_titre,
+    'message', o.vitrine_message,
     'solde', public._total(o, moi.id) - public._depense(moi.id),
     'gagnes', public._total(o, moi.id),
     'articles', (select coalesce(jsonb_agg(jsonb_build_object(

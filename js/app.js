@@ -318,6 +318,7 @@
         el("p", { class: "etiquette-cadeau", text: "Surprise !" }),
         el("h2", { class: "cadeau-titre", text: v.titre }),
         el("p", { class: "consigne centre-texte", text: "Le Père Noël a ouvert sa vitrine rien que pour toi. Tes points sont devenus une monnaie : choisis les cadeaux que tu veux, quand tu veux. Achète petit tout de suite, ou économise pour le plus beau." }),
+        v.message ? el("p", { class: "consigne centre-texte vitrine-message", text: v.message }) : null,
         el("p", { class: "vitrine-solde-grand" }, el("strong", { text: fmtNombre.format(etat.solde || 0) }), " points à dépenser"),
         entrer));
     setTimeout(() => { E.fanfare(); E.confettis(); E.vibre([20, 40, 20]); }, 300);
@@ -360,9 +361,10 @@
             el("p", { class: "vitrine-prix", text: pts(a.points) })),
           bouton);
       }));
-      corps.replaceChildren(solde,
+      corps.replaceChildren(...[solde,
+        d.message ? el("p", { class: "consigne centre-texte vitrine-message", text: d.message }) : null,
         articles.length ? liste : el("p", { class: "consigne centre-texte", text: "Le Père Noël installe encore ses cadeaux… Reviens un peu plus tard !" }),
-        el("p", { class: "consigne centre-texte vitrine-note", text: "Tes points gagnés comptent toujours pour le classement, même quand tu les dépenses ici." }));
+        el("p", { class: "consigne centre-texte vitrine-note", text: "Tes points gagnés comptent toujours pour le classement, même quand tu les dépenses ici." })].filter(Boolean));
     }
     dessiner();
   }

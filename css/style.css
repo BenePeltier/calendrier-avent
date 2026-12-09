@@ -1830,3 +1830,4 @@ a.btn { text-decoration: none; }
 .vitrine-article .btn.confirmer { background: linear-gradient(135deg, #b83a52, #6b1a2e); color: #fff4dc; border-color: #f2c879; }
 .vitrine-note { margin-top: 14px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .puce-vitrine { animation: none; } }
+.vitrine-message { font-weight: 600; color: var(--or, #d8b25a); margin: 4px 0 10px; }
