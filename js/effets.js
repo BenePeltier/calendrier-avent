@@ -1,3 +1,14 @@
+// Garde-fou : append / prepend / replaceChildren ignorent null et undefined (sinon le navigateur écrit « null »).
+["append", "prepend", "replaceChildren"].forEach((m) => {
+  for (const P of [Element.prototype, DocumentFragment.prototype]) {
+    const orig = P[m];
+    if (orig && !orig.__sansNull) {
+      const f = function (...xs) { return orig.apply(this, xs.filter((x) => x !== null && x !== undefined)); };
+      f.__sansNull = true; P[m] = f;
+    }
+  }
+});
+
 // Effets magiques : neige, poussière d'étoiles, confettis, sons et vibrations.
 (function () {
   const reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
