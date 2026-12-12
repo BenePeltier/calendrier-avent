@@ -122,26 +122,41 @@
     window.Effets.contexte();
   }
   const cacheExtraits = {};
-  function chercheExtrait(x) {
-    const cle = `${x.artiste}|${x.titre}`;
-    if (cacheExtraits[cle]) return cacheExtraits[cle];
-    const promesse = new Promise((ok, ko) => {
+  // Recherche iTunes JSONP d'un terme ; renvoie la liste des résultats (vide si rien).
+  function rechercheItunes(terme) {
+    return new Promise((ok) => {
       const nom = `cal_itunes_${Math.random().toString(36).slice(2)}`;
       const s = document.createElement("script");
       const fin = () => { delete window[nom]; s.remove(); };
-      const minuteur = setTimeout(() => { fin(); ko(new Error("délai")); }, 8000);
-      window[nom] = (r) => {
-        clearTimeout(minuteur); fin();
-        const res = (r && r.results) || [];
-        const norme = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        const bon = res.find((t) => t.previewUrl && norme(t.artistName).includes(norme(x.artiste)) && norme(t.trackName).includes(norme(x.titre).slice(0, 8)))
-          || res.find((t) => t.previewUrl && norme(t.artistName).includes(norme(x.artiste))) || res.find((t) => t.previewUrl);
-        if (bon) ok(bon.previewUrl); else ko(new Error("introuvable"));
-      };
-      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(`${x.artiste} ${x.titre}`)}&media=music&entity=song&limit=10&country=FR&callback=${nom}`;
-      s.onerror = () => { clearTimeout(minuteur); fin(); ko(new Error("réseau")); };
+      const minuteur = setTimeout(() => { fin(); ok([]); }, 7000);
+      window[nom] = (r) => { clearTimeout(minuteur); fin(); ok((r && r.results) || []); };
+      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(terme)}&media=music&entity=song&limit=15&country=FR&callback=${nom}`;
+      s.onerror = () => { clearTimeout(minuteur); fin(); ok([]); };
       document.head.appendChild(s);
     });
+  }
+  // Plusieurs recherches à la suite (noms japonais, variantes) ; on ne garde qu'un morceau dont le titre correspond,
+  // pour ne jamais faire écouter une autre chanson que la bonne.
+  const normeTexte = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  function chercheExtrait(x) {
+    const cle = `${x.artiste}|${x.titre}`;
+    if (cacheExtraits[cle]) return cacheExtraits[cle];
+    const titres = [x.titre, ...(x.alias || [])].map(normeTexte).filter(Boolean);
+    const artistes = [x.artiste, ...(x.artistes || [])].map(normeTexte).filter(Boolean);
+    const termes = [`${x.artiste} ${x.titre}`, ...(x.recherches || []), x.titre];
+    const bonTitre = (t) => { const n = normeTexte(t.trackName); return titres.some((a) => n.startsWith(a) || (a.length >= 5 && n.includes(a))); };
+    const bonArtiste = (t) => { const n = normeTexte(t.artistName); return !!n && artistes.some((a) => n.includes(a) || a.includes(n)); };
+    const promesse = (async () => {
+      let secours = null;
+      for (const terme of termes) {
+        const res = (await rechercheItunes(terme)).filter((t) => t.previewUrl);
+        const parfait = res.find((t) => bonTitre(t) && bonArtiste(t));
+        if (parfait) return parfait.previewUrl;
+        if (!secours) { const t = res.find(bonTitre); if (t && !x.artiste_obligatoire) secours = t.previewUrl; }
+      }
+      if (secours) return secours;
+      throw new Error("introuvable");
+    })();
     cacheExtraits[cle] = promesse;
     promesse.catch(() => { delete cacheExtraits[cle]; });
     return promesse;
@@ -551,7 +566,10 @@
       function question(i) {
         if (i >= questions.length) { envoyer(); return; }
         const q = questions[i];
-        const t0 = performance.now();
+        let t0 = performance.now();
+        // Avec un extrait, le chrono ne part qu'une fois la musique trouvée (8 s d'attente au plus).
+        let depart = !q.extrait;
+        if (q.extrait) { chercheExtrait(q.extrait).catch(() => {}).then(() => { depart = true; t0 = performance.now(); }); setTimeout(() => { if (!depart) { depart = true; t0 = performance.now(); } }, 8000); }
         let fait = false;
         const barre = el("div", { class: "barre-temps" }, el("div", { class: "remplissage" }));
         const repondre = (val) => {
@@ -564,6 +582,7 @@
           setTimeout(() => question(i + 1), 250);
         };
         const tic = setInterval(() => {
+          if (!depart) return;
           const ecoule = (performance.now() - t0) / 1000;
           barre.firstChild.style.width = `${Math.max(0, 100 - (ecoule / duree) * 100)}%`;
           if (ecoule >= duree) repondre("");
