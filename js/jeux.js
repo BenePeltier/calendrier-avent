@@ -122,48 +122,62 @@
     window.Effets.contexte();
   }
   const cacheExtraits = {};
-  // Recherche iTunes JSONP d'un terme ; renvoie la liste des résultats (vide si rien).
-  function rechercheItunes(terme) {
+  // Recherche iTunes JSONP d'un terme dans une boutique (pays) ; renvoie la liste des résultats (vide si rien).
+  // iTunes limite à une vingtaine de recherches par minute : on en fait le moins possible.
+  function rechercheItunes(terme, pays) {
     return new Promise((ok) => {
       const nom = `cal_itunes_${Math.random().toString(36).slice(2)}`;
       const s = document.createElement("script");
       const fin = () => { delete window[nom]; s.remove(); };
       const minuteur = setTimeout(() => { fin(); ok([]); }, 7000);
       window[nom] = (r) => { clearTimeout(minuteur); fin(); ok((r && r.results) || []); };
-      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(terme)}&media=music&entity=song&limit=15&country=FR&callback=${nom}`;
+      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(terme)}&media=music&entity=song&limit=15&country=${pays || "FR"}&callback=${nom}`;
       s.onerror = () => { clearTimeout(minuteur); fin(); ok([]); };
       document.head.appendChild(s);
     });
   }
-  // Plusieurs recherches à la suite (noms japonais, variantes) ; on ne garde qu'un morceau dont le titre correspond,
-  // pour ne jamais faire écouter une autre chanson que la bonne.
+  // On ne garde qu'un morceau dont le titre correspond, pour ne jamais faire écouter une autre chanson que la bonne.
   const normeTexte = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-  function chercheExtrait(x) {
+  const lireCache = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const ecrireCache = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // complet = false : une seule recherche (préchargement) ; true : jusqu'à 3 recherches de secours.
+  const trouves = {};
+  function chercheExtrait(x, complet) {
     const cle = `${x.artiste}|${x.titre}`;
-    if (cacheExtraits[cle]) return cacheExtraits[cle];
+    const memo = trouves[cle] || lireCache(`cal-extrait-${cle}`);
+    if (memo) return Promise.resolve(memo);
+    if (cacheExtraits[cle] && (!complet || cacheExtraits[cle].complet)) return cacheExtraits[cle];
     const titres = [x.titre, ...(x.alias || [])].map(normeTexte).filter(Boolean);
     const artistes = [x.artiste, ...(x.artistes || [])].map(normeTexte).filter(Boolean);
-    const termes = [`${x.artiste} ${x.titre}`, ...(x.recherches || []), x.titre];
+    const pays = x.pays || "FR";
+    const plan = [[(x.recherches && x.recherches[0]) || `${x.artiste} ${x.titre}`, pays]];
+    if (complet) {
+      plan.push([`${x.artiste} ${x.titre}`, pays]);
+      if (pays !== "FR") plan.push([plan[0][0], "FR"]); else if (x.recherches && x.recherches[1]) plan.push([x.recherches[1], pays]);
+    }
+    const vus = new Set();
     const bonTitre = (t) => { const n = normeTexte(t.trackName); return titres.some((a) => n.startsWith(a) || (a.length >= 5 && n.includes(a))); };
     const bonArtiste = (t) => { const n = normeTexte(t.artistName); return !!n && artistes.some((a) => n.includes(a) || a.includes(n)); };
     const promesse = (async () => {
       let secours = null;
-      for (const terme of termes) {
-        const res = (await rechercheItunes(terme)).filter((t) => t.previewUrl);
+      for (const [terme, p] of plan) {
+        const k = `${terme}|${p}`; if (vus.has(k)) continue; vus.add(k);
+        const res = (await rechercheItunes(terme, p)).filter((t) => t.previewUrl);
         const parfait = res.find((t) => bonTitre(t) && bonArtiste(t));
-        if (parfait) return parfait.previewUrl;
+        if (parfait) { trouves[cle] = parfait.previewUrl; ecrireCache(`cal-extrait-${cle}`, parfait.previewUrl); return parfait.previewUrl; }
         if (!secours) { const t = res.find(bonTitre); if (t && !x.artiste_obligatoire) secours = t.previewUrl; }
       }
-      if (secours) return secours;
+      if (secours) { trouves[cle] = secours; return secours; }
       throw new Error("introuvable");
     })();
+    promesse.complet = !!complet;
     cacheExtraits[cle] = promesse;
-    promesse.catch(() => { delete cacheExtraits[cle]; });
+    promesse.catch(() => { if (cacheExtraits[cle] === promesse) delete cacheExtraits[cle]; });
     return promesse;
   }
   function extrait(x) {
     let arrete = false;
-    chercheExtrait(x).then((url) => {
+    chercheExtrait(x, true).then((url) => {
       if (arrete) return;
       lecteur.src = url;
       const p = lecteur.play();
@@ -569,7 +583,7 @@
         let t0 = performance.now();
         // Avec un extrait, le chrono ne part qu'une fois la musique trouvée (8 s d'attente au plus).
         let depart = !q.extrait;
-        if (q.extrait) { chercheExtrait(q.extrait).catch(() => {}).then(() => { depart = true; t0 = performance.now(); }); setTimeout(() => { if (!depart) { depart = true; t0 = performance.now(); } }, 8000); }
+        if (q.extrait) { chercheExtrait(q.extrait, true).catch(() => {}).then(() => { depart = true; t0 = performance.now(); }); setTimeout(() => { if (!depart) { depart = true; t0 = performance.now(); } }, 8000); }
         let fait = false;
         const barre = el("div", { class: "barre-temps" }, el("div", { class: "remplissage" }));
         const repondre = (val) => {
