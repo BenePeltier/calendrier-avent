@@ -175,14 +175,24 @@
     promesse.catch(() => { if (cacheExtraits[cle] === promesse) delete cacheExtraits[cle]; });
     return promesse;
   }
-  function extrait(x) {
+  // statut(texte) affiche sous la question où en est la musique (utile pour comprendre un souci de son).
+  function extrait(x, statut) {
     let arrete = false;
-    chercheExtrait(x, true).then((url) => {
-      if (arrete) return;
+    const dire = statut || (() => {});
+    const lancer = (url) => {
       lecteur.src = url;
+      lecteur.onplaying = () => { if (!arrete) dire("🎵 Écoute bien…"); };
       const p = lecteur.play();
-      if (p && p.catch) p.catch(() => window.Effets.toast("Touche « Réécouter » pour lancer la musique."));
-    }).catch(() => { if (!arrete) window.Effets.toast("La musique ne se charge pas. Vérifie ta connexion, puis touche « Réécouter »."); });
+      if (p && p.catch) p.catch((e) => { if (!arrete) dire(e && e.name === "NotAllowedError" ? "🔇 Le téléphone bloque le son : touche « Réécouter »." : "⚠️ L'extrait ne se charge pas. Touche « Réécouter »."); });
+    };
+    const cle = `${x.artiste}|${x.titre}`;
+    const deja = trouves[cle] || lireCache(`cal-extrait-${cle}`);
+    if (deja) { dire("🎵 Chargement de la musique…"); lancer(deja); }   // directement dans le geste (iPhone)
+    else {
+      dire("🎵 Recherche de la musique…");
+      chercheExtrait(x, true).then((url) => { if (!arrete) lancer(url); })
+        .catch(() => { if (!arrete) dire("⚠️ Musique introuvable. Touche « Réécouter » pour réessayer."); });
+    }
     return { duree: 30, arreter: () => { arrete = true; try { lecteur.pause(); } catch (e) {} } };
   }
 
@@ -558,7 +568,7 @@
       const questions = c.questions || [];
       const duree = c.duree || 15;
       const zone = el("div");
-      const cle = `quiz-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}-${etat.niveau}`;
+      const cle = `quiz-${etat.apercu ? "apercu-" : ""}${window.CalAPI.slugDepuisUrl()}-${etat.numero}-${etat.niveau}${c.version ? `-v${c.version}` : ""}`;
 
       if (etat.resolue) {
         const corr = etat.essais || [];
@@ -602,10 +612,11 @@
           if (ecoule >= duree) repondre("");
         }, 100);
         let ecoute = null;
+        const etatMusique = el("p", { class: "consigne centre-texte etat-musique", "aria-live": "polite" });
         const rejouer = q.melodie || q.extrait ? el("button", { class: "btn secondaire", type: "button", text: "🔁 Réécouter" }) : null;
         const jouer = () => {
           if (ecoute) ecoute.arreter();
-          if (q.extrait) { ecoute = extrait(q.extrait); return; }
+          if (q.extrait) { ecoute = extrait(q.extrait, (t) => { etatMusique.textContent = t; }); return; }
           ecoute = window.Effets.melodie(q.melodie, q.tempo);
           if (!ecoute.duree) window.Effets.toast("Le son ne marche pas sur ce téléphone.");
         };
@@ -620,7 +631,7 @@
           setTimeout(() => champ.focus(), 50);
         }
         zone.replaceChildren(el("p", { class: "compteur-quiz", text: `Question ${i + 1} / ${questions.length}` }), barre,
-          el("div", { class: "quiz-question" }, el("div", { class: "q", text: q.q }), rejouer ? el("div", { class: "rangee centre", style: "margin:10px 0" }, rejouer) : null, reponse));
+          el("div", { class: "quiz-question" }, el("div", { class: "q", text: q.q }), rejouer ? el("div", { class: "rangee centre", style: "margin:10px 0" }, rejouer) : null, q.extrait ? etatMusique : null, reponse));
       }
       if (partie.reponses.length) {
         // Partie commencée puis fermée : on reprend là où elle s'est arrêtée (la question en cours est perdue).
